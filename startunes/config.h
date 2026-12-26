@@ -5,6 +5,10 @@
 // ---- Pins (CYD mit ST7789, ESP32-2432S028 mit USB-C) ----
 #define PIN_BL      21
 #define PIN_BUTTONS 35          // Widerstandsleiter
+#define PIN_T_CLK   25          // Touch-Controller XPT2046
+#define PIN_T_DIN   32
+#define PIN_T_CS    33
+#define PIN_T_IRQ   36          // LOW = beruehrt
 #define PIN_SDA     27
 #define PIN_SCL     22
 #define PIN_SD_CS   5
@@ -12,7 +16,7 @@
 #define PIN_I2S_LRC  16
 #define PIN_I2S_DIN  17
 
-// ---- Testphase 1: Display bleibt an, kein Schlaf, lauter. Nur in config_local.h einschalten, nie fuer die Kinderbox! ----
+// ---- Testphase 1: kein Schlaf, lauter. Nur in config_local.h einschalten, nie fuer die Kinderbox! ----
 #ifndef TESTPHASE
 #define TESTPHASE   0
 #endif
@@ -34,7 +38,7 @@
 #define EQ_TOP_DB   -3.0
 
 // ---- Zeiten in ms ----
-#define DISPLAY_OFF_MS  60000UL
+#define DISPLAY_OFF_MS  60000UL // nach dem Einschalten oder Antippen
 #define SLEEP_MS        600000UL
 #define SLEEP_POLL_MS   500UL
 #define LONG_PRESS_MS   700UL

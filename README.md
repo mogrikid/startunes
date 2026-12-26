@@ -15,6 +15,7 @@ It began as a weekend idea, a cheap ESP32 display board and a drawer full of par
 - **Figures start folders.** Each NFC sticker plays one folder, track by track. The same figure continues where it paused.
 - **Two buttons.** Short press: quieter or louder. Long press: previous or next track.
 - **Web page at `http://startunes.local`.** Upload MP3s, assign them to a figure, set the volume, install updates. The page and the display are in German.
+- **Dark by default.** The display turns off after one minute. Only a tap on it turns it on again, for one more minute.
 - **Volume limit** in software, plus a resistor that works even if the software fails.
 - **Switch off at any time.** Playback never writes to the SD card, and uploads go to a temporary file first.
 - **Updates over Wi-Fi**, with a fallback to the old version if the new one does not start properly.
@@ -90,7 +91,7 @@ Write the 8 digits from the setup screen into a file named `ota-password.txt`. G
 
 ### Settings
 
-They are in [`startunes/config.h`](startunes/config.h): volume limit, sound filter, times. For work on the table, create `startunes/config_local.h` with `#define TESTPHASE 1`. That keeps the display on, disables sleep and **raises the volume limit**. It is only for use with the resistor in the speaker wire, and **never for a child's box**.
+They are in [`startunes/config.h`](startunes/config.h): volume limit, sound filter, times. For work on the table, create `startunes/config_local.h` with `#define TESTPHASE 1`. That disables sleep and **raises the volume limit**. It is only for use with the resistor in the speaker wire, and **never for a child's box**.
 
 ## Wiring
 

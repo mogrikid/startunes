@@ -11,6 +11,7 @@
 #include <algorithm>
 #include <nvs.h>
 #include <esp_sleep.h>
+#include <driver/gpio.h>
 #include <ArduinoJson.h>
 #include "pn532.h"
 #include <AudioFileSourceSD.h>
@@ -37,6 +38,8 @@ int volume = VOL_DEFAULT;
 bool volDirty = false, screenOn = true, redraw = true;
 String errorText, apName, apPass;
 
+// Chips, Tasten und Uploads halten die Box wach, das Display geht nur beim Einschalten und durch Antippen an
+void activity() { lastActive = millis(); redraw = true; }
 void wakeScreen() {
   lastActive = lastVisible = millis();
   if (!screenOn) { screenOn = true; ledcWrite(0, BL_LEVEL); }
@@ -159,7 +162,7 @@ bool folderExists(const String &f) { return f.length() && SD.exists("/audio/" + 
 
 void chipPlaced(const String &uid) {
   chipNow = chipLast = uid; chipLastMs = millis();
-  wakeScreen(); errorText = "";
+  activity(); errorText = "";
   if (uploading) return;
   String f = folderFor(uid);
   if (!f.length()) { errorText = "Neuer Chip: auf startunes.local zuordnen"; return; }
@@ -168,7 +171,7 @@ void chipPlaced(const String &uid) {
   if (!startFolder(f, uid)) errorText = "Kann nicht abspielen: " + f;
 }
 
-void chipRemoved() { chipNow = ""; paused = true; wakeScreen(); }
+void chipRemoved() { chipNow = ""; paused = true; activity(); }
 
 void nfcInit() {
   nfcOk = nfc.begin(); redraw = true;
@@ -212,10 +215,35 @@ void pollButtons() {
   if (millis() - t < 30) return;
   if (!armed) { if (b == NONE && millis() - t > 200) armed = true; return; }   // ohne Taster liegt der Pin auf 0
   if (b != stable) {
-    if (stable == NONE) { down = millis(); fired = false; wakeScreen(); }
-    else if (!fired) { setVolume(volume + (stable == UP ? 1 : -1)); wakeScreen(); }
+    if (stable == NONE) { down = millis(); fired = false; activity(); }
+    else if (!fired) { setVolume(volume + (stable == UP ? 1 : -1)); activity(); }
     stable = b;
-  } else if (b != NONE && !fired && millis() - down > LONG_PRESS_MS) { fired = true; skipTrack(b == UP ? 1 : -1); wakeScreen(); }
+  } else if (b != NONE && !fired && millis() - down > LONG_PRESS_MS) { fired = true; skipTrack(b == UP ? 1 : -1); activity(); }
+}
+
+// ===================== Antippen (XPT2046, nur die Leitung "beruehrt") =====================
+uint32_t taps = 0;
+
+void touchInit() {                                     // ein Befehl mit PD=00 schaltet die Leitung frei
+  pinMode(PIN_T_IRQ, INPUT); pinMode(PIN_T_CS, OUTPUT); pinMode(PIN_T_CLK, OUTPUT); pinMode(PIN_T_DIN, OUTPUT);
+  digitalWrite(PIN_T_CLK, LOW); digitalWrite(PIN_T_CS, LOW);
+  for (int i = 0; i < 24; i++) {
+    digitalWrite(PIN_T_DIN, i < 8 && (0xD0 >> (7 - i) & 1)); delayMicroseconds(1);
+    digitalWrite(PIN_T_CLK, HIGH); delayMicroseconds(1); digitalWrite(PIN_T_CLK, LOW);
+  }
+  digitalWrite(PIN_T_CS, HIGH);
+}
+
+bool touched() {                                       // IO36 kann kurz zucken, wenn WLAN oder ADC anlaufen
+  for (int i = 0; i < 10; i++) { if (digitalRead(PIN_T_IRQ)) return false; delayMicroseconds(500); }
+  return true;
+}
+
+void pollTouch() {
+  static bool was = true;                              // dauerhaft "beruehrt" beim Start zaehlt nicht
+  bool t = touched();
+  if (t && !was) { taps++; Serial.println("tap"); wakeScreen(); }
+  was = t;
 }
 
 // ===================== Display =====================
@@ -317,7 +345,7 @@ void apiStatus() {
   d["lastFolder"] = folderFor(chipLast);
   d["version"] = FW_VERSION;
   d["volume"] = volume; d["volumeMax"] = VOL_STEPS; d["heap"] = ESP.getFreeHeap();
-  d["gaps"] = out->gaps; d["lowMs"] = out->lowMs; d["filter"] = out->filterCycles; d["rssi"] = WiFi.RSSI(); d["up"] = millis() / 1000;
+  d["gaps"] = out->gaps; d["lowMs"] = out->lowMs; d["filter"] = out->filterCycles; d["rssi"] = WiFi.RSSI(); d["screen"] = screenOn; d["taps"] = taps; d["up"] = millis() / 1000;
   { Lock l; d["playing"] = playing; d["paused"] = paused; d["folder"] = curFolder; if (playing) d["track"] = tracks[curTrack]; }
   sendJson(d);
 }
@@ -392,14 +420,14 @@ void onUpload() {
     if (!sdOk) { upErr = "SD-Karte fehlt"; return; }
     if (!validName(f) || !validName(n) || !isMp3(n)) { upErr = "Ungültiger Name oder kein MP3"; return; }
     stopPlayback(); uploading = true; WiFi.setSleep(false);   // volles WLAN-Tempo
-    errorText = "Empfange " + n; wakeScreen(); draw();
+    errorText = "Empfange " + n; activity(); draw();
     SD.mkdir("/audio"); SD.mkdir("/audio/" + f);
     SD.remove(UP_TMP);
     up = SD.open(UP_TMP, FILE_WRITE);
     if (!up) { upErr = "SD-Karte nicht beschreibbar"; return; }
     upFinal = "/audio/" + f + "/" + n;
   } else if (u.status == UPLOAD_FILE_WRITE) {
-    lastActive = lastVisible = millis();
+    lastActive = millis();
     if (up && !upErr.length() && up.write(u.buf, u.currentSize) != u.currentSize) upErr = "SD-Karte voll oder defekt";
   } else if (u.status == UPLOAD_FILE_END) {
     if (up) up.close();
@@ -422,11 +450,11 @@ void onFirmware() {
     fwErr = ""; fwMark = 0;
     if (web.header("X-StarTunes") != "1" || web.header("X-Pass") != apPass) { delay(1000); fwErr = "Passwort falsch"; return; }
     stopPlayback(); uploading = true; WiFi.setSleep(false);
-    errorText = "Update laeuft, nicht ausschalten"; wakeScreen(); draw();
+    errorText = "Update laeuft, nicht ausschalten"; activity(); draw();
     if (!Update.begin(web.arg("size").toInt() > 0 ? web.arg("size").toInt() : 1)) { fwErr = "Datei passt nicht in den Speicher"; }
   } else if (u.status == UPLOAD_FILE_WRITE) {
     if (fwErr.length()) return;
-    lastActive = lastVisible = millis();
+    lastActive = millis();
     for (size_t i = 0; i < u.currentSize && fwMark < sizeof(FW_MARK) - 1; i++) fwMark = u.buf[i] == FW_MARK[fwMark] ? fwMark + 1 : u.buf[i] == FW_MARK[0];
     if (Update.write(u.buf, u.currentSize) != u.currentSize) fwErr = "Keine gültige Programmdatei";
   } else if (u.status == UPLOAD_FILE_END) {
@@ -490,11 +518,14 @@ void goToSleep(int testCycles = 0) {                   // testCycles: nur fuer d
   web.stop(); MDNS.end(); mdnsOn = false;
   WiFi.disconnect(true); WiFi.mode(WIFI_OFF);
   ledcWrite(0, 0); delay(10); ledcDetachPin(PIN_BL); pinMode(PIN_BL, OUTPUT); digitalWrite(PIN_BL, LOW); lcd.sleep();
+  bool tap = false, tapArmed = !touched();
+  if (tapArmed) { gpio_wakeup_enable((gpio_num_t)PIN_T_IRQ, GPIO_INTR_LOW_LEVEL); esp_sleep_enable_gpio_wakeup(); }
   bool armed = readBtn() == NONE;                      // ohne angeschlossene Taster nicht reagieren
   String before = chipNow; int miss = 0;
   esp_sleep_enable_timer_wakeup(SLEEP_POLL_MS * 1000ULL);
   for (;;) {
     esp_light_sleep_start();
+    if (tapArmed && (tap = touched())) break;
     Btn b = readBtn();
     if (armed && (b == UP || b == DOWN)) break;
     if (testCycles && --testCycles == 0) break;
@@ -507,7 +538,9 @@ void goToSleep(int testCycles = 0) {                   // testCycles: nur fuer d
     }
   }
   Serial.println("wake");
-  lcd.wakeup(); ledcAttachPin(PIN_BL, 0); screenOn = false; wakeScreen();
+  lcd.wakeup(); ledcAttachPin(PIN_BL, 0); screenOn = false; activity();
+  gpio_wakeup_disable((gpio_num_t)PIN_T_IRQ); esp_sleep_disable_wakeup_source(ESP_SLEEP_WAKEUP_ALL);
+  if (tap) { taps++; wakeScreen(); }
   connectWifi(); web.begin();
 }
 
@@ -535,7 +568,7 @@ void setup() {
   settings.begin("settings"); chips.begin("chips"); wifiCfg.begin("wifi");
   audioLock = xSemaphoreCreateRecursiveMutex();
   ledcSetup(0, 5000, 8); ledcAttachPin(PIN_BL, 0); ledcWrite(0, 0);
-  lcd.init(); lcd.setRotation(1);
+  touchInit(); lcd.init(); lcd.setRotation(1);
   SPI.begin(18, 19, 23, PIN_SD_CS);
   sdOk = SD.begin(PIN_SD_CS, SPI, 20000000);
   nfcInit();
@@ -553,14 +586,14 @@ void setup() {
 
 void loop() {
   web.handleClient();
-  confirmFirmware(); pollWifi(); pollNfc(); pollButtons(); pollSerial();
+  confirmFirmware(); pollWifi(); pollNfc(); pollButtons(); pollTouch(); pollSerial();
   uint32_t now = millis();
   static uint32_t sdTry = 0;
   if (!sdOk && now - sdTry > 5000) { sdTry = now; SD.end(); if ((sdOk = SD.begin(PIN_SD_CS, SPI, 20000000))) redraw = true; }
   if (volDirty && now - volChanged > 3000) { settings.putUChar("vol", volume); volDirty = false; }
   if (audioChanged) { audioChanged = false; redraw = true; }
   if (playing && !paused) lastActive = now;
-  if (!TESTPHASE && screenOn && !portal && now - lastVisible > DISPLAY_OFF_MS) { screenOn = false; ledcWrite(0, 0); }
+  if (screenOn && !portal && now - lastVisible > DISPLAY_OFF_MS) { screenOn = false; ledcWrite(0, 0); }
   if (redraw && screenOn) draw();
   if (!TESTPHASE && !portal && !uploading && now - lastActive > SLEEP_MS) goToSleep();
   delay(2);
