@@ -20,6 +20,7 @@
 #include "config.h"
 #include "ausgabe.h"
 #include "page.h"
+#include "icon.h"
 
 // Kennung im Programm: Updates ohne sie werden abgelehnt (fremde .bin-Dateien)
 const char FW_MARK[] = "#STARTUNES-FW#";
@@ -499,6 +500,7 @@ void apiWifi() {
 void setupWeb() {
   const char *h[] = {"X-StarTunes", "X-Pass"}; web.collectHeaders(h, 2);
   web.on("/", HTTP_GET, [] { lastActive = millis(); web.send_P(200, "text/html; charset=utf-8", portal ? PAGE_WIFI : PAGE_MAIN); });
+  for (const char *p : {"/favicon.png", "/favicon.ico"}) web.on(p, HTTP_GET, [] { web.sendHeader("Cache-Control", "max-age=604800"); web.send_P(200, "image/png", (PGM_P)ICON_PNG, sizeof ICON_PNG); });
   web.on("/api/status", HTTP_GET, apiStatus);
   web.on("/api/library", HTTP_GET, apiLibrary);
   web.on("/api/assign", HTTP_POST, apiAssign);

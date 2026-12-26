@@ -1,5 +1,5 @@
 #pragma once
-const char PAGE_MAIN[] PROGMEM = R"HTML(<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>StarTunes</title>
+const char PAGE_MAIN[] PROGMEM = R"HTML(<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>StarTunes</title><link rel="icon" type="image/png" href="/favicon.png">
 <style>
 :root{color-scheme:light dark;--bg:#f4f5f2;--card:#fff;--fg:#1d2420;--mut:#5d6861;--line:#d9ded9;--acc:#176b4d;--on:#fff;--bad:#b3261e}
 @media(prefers-color-scheme:dark){:root{--bg:#141815;--card:#1e2420;--fg:#e8ede9;--mut:#a0aca4;--line:#36403a;--acc:#6fd3a8;--on:#0d2019;--bad:#ff9a8f}}
@@ -72,7 +72,7 @@ catch(e){$('state').textContent='Box nicht erreichbar. Schläft sie? Kurz einen 
 load().catch(()=>{}).then(tick);
 </script></html>)HTML";
 
-const char PAGE_WIFI[] PROGMEM = R"HTML(<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>StarTunes einrichten</title>
+const char PAGE_WIFI[] PROGMEM = R"HTML(<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>StarTunes einrichten</title><link rel="icon" type="image/png" href="/favicon.png">
 <style>:root{color-scheme:light dark}*{box-sizing:border-box}body{font:17px/1.45 system-ui,sans-serif;max-width:420px;margin:auto;padding:20px}label{display:block;margin:16px 0 4px;font-weight:600}
 select,input,button{width:100%;font:inherit;padding:12px;border-radius:8px;border:1px solid #8a948e}button{margin-top:20px;background:#176b4d;color:#fff;border:0;font-weight:600}</style>
 <h1>WLAN einrichten</h1><form id="f"><label for="s">WLAN</label><select id="s"><option value="">Suche …</option></select>
