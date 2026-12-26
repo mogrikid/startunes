@@ -1,0 +1,13 @@
+partdown 2
+part "PN532 NFC-Modul" {
+  material "FR4" (density: 0.0019 g/mm3)
+  color "#c03a3a"
+  bought
+  designation "PN532 V3, 43 x 40,5 mm"
+  sketch plan on xy(120.3) { p = rect(43, 40.5, corner: 2) - repeat(circle(d: 3), at: [[-14, -12.75], [13.7, 12.55]]) }
+  pcb = extrude(plan, 1.6)
+  sketch c_plan on pcb.bottom { c = rect(12, 12) + rect(8, 5, center: [0, 13]) }
+  chips = extrude(c_plan, 2.5)
+  color chips "#666c73"
+  frame welt = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

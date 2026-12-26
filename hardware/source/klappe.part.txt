@@ -1,0 +1,32 @@
+partdown 2
+part "Display-Klappe" {
+  material "PETG"
+  color "#d9653b"
+  made by print(walls: 3, infill: 25)
+  or made by print(process: "SLS"), material "PA12"
+
+  param magnet_d: length = 10 in 6..10 "Magnet Durchmesser"
+  sketch platte_plan on yz(65.3) { p = round(rect(74, 68, center: [12, 67], corner: 8) + rect(28, 22.5, center: [12, 30.75], corner: 6), 3) }
+  platte = extrude(platte_plan, 5)
+  aussenkante = chamfer(edges(platte.end, platte.sides), 1.5)
+  // Griffkante zum Öffnen
+  sketch griff_plan on xz(6) { g = polygon([[65, 18.5], [66.6, 18.5], [66.6, 19.5], [65, 22]]) }
+  griff = cut(griff_plan, depth: 36)
+  // Scharnierrolle, Rückseite bündig zum Drucken
+  sketch rolle_plan on xz(-36.6) { r = circle(d: 7.4, center: [70, 106]) + polygon([[65.3, 98], [70.3, 98], [73.6, 105], [73.6, 106], [70, 109.6], [68, 109], [65.3, 106.6]]) }
+  rolle = extrude(rolle_plan, 49.2)
+  sketch achse_plan on xz(13) { a = circle(d: 2.6, center: [70, 106]) }
+  achsloch = cut(achse_plan, depth: 50)
+  // Magnete ganz eingeschlossen: Druckpause bei 3,4 mm, einlegen, weiterdrucken
+  sketch taschen on yz(68.7) { m = repeat(circle(d: magnet_d + 0.3), at: [[-13, 40], [12, 40], [37, 40]]) }
+  magnet_taschen = cut(taschen, depth: 2.4)
+  // Versenkte M3-Schraube, damit die Klappe nur mit Werkzeug aufgeht
+  sketch schraube_plan on yz(71) { c = circle(d: 3.4, center: [12, 26.5]) }
+  schraubloch = cut(schraube_plan, depth: 6)
+  sketch kopf_plan on yz(71) { c = circle(d: 6.4, center: [12, 26.5]) }
+  kopfsenkung = cut(kopf_plan, depth: 3.9)
+  frame print_bed = place(platte.start, at: [0, 60])
+  frame scharnier = place(origin: [70, 12, 106], z: [0, -1, 0], x: [1, 0, 0])
+  frame kopf = place(origin: [67.1, 12, 26.5], z: [-1, 0, 0], x: [0, 1, 0])
+  frame welt = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

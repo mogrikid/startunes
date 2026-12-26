@@ -1,0 +1,32 @@
+partdown 2
+part "Lautsprecher 5 W" {
+  material "1018 steel"
+  // rough: Gewicht geschätzt
+  mass 120 g
+  color "#777c83"
+  bought
+  designation "5 W, 53 x 53 mm, 30 mm tief, Magnet 45 mm"
+  // rough: Lochbild und Blech gemessen, Korb und Dichtung aus Händlerzeichnung und Foto
+  param kante: length = 53 in 50..56 "Kantenlänge"
+  param tiefe: length = 30 in 26..33 "Gesamttiefe"
+  // Dichtung 1,5 mm, eingebaut auf 1,3 mm gedrückt
+  let vorn = tiefe - 1.3
+  sketch blech_plan on xy(vorn - 0.5) { b = rect(kante, kante, corner: 5) - circle(d: 46) }
+  blech = extrude(blech_plan, 0.5)
+  // Langlöcher 5 x 4,24 mm
+  let ls_punkte = grid(center: [0, 0], count: [2, 2], step: [43, 43])
+  loecher_ref = hole(blech.start, at: ls_punkte, d: 4.24)
+  sketch lang_plan on xy(vorn + 1) { l = repeat(rect(5, 2.6), at: ls_punkte) }
+  lang = cut(lang_plan, depth: 2)
+  // Korb und Magnet
+  sketch halb_plan on xz { k = polygon([[0, 0], [22.5, 0], [22.5, 12], [21, 12], [21, 15], [25.5, vorn - 2], [25.5, vorn], [0, vorn]]) }
+  korb = revolve(halb_plan, axis: y)
+  sketch dichtung_plan on xy(vorn - 0.5) { d = circle(d: 52) - circle(d: 45) }
+  dichtung = extrude(dichtung_plan, 1.8)
+  color dichtung "#2b2d30"
+  // Lötfahnen, zeigen im Gehäuse nach oben
+  sketch fahnen_plan on xy(vorn - 10) { f = rect(22, 8, center: [0, 23]) }
+  fahnen = extrude(fahnen_plan, 2)
+  frame loecher = axis(loecher_ref, at: blech.start)
+  frame sitz = place(origin: [0, 0, tiefe], z: [0, 0, 1], x: [1, 0, 0])
+}

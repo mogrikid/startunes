@@ -1,0 +1,25 @@
+partdown 2
+part "Schalterrahmen" {
+  material "PETG"
+  color "#d9653b"
+  made by print(walls: 4, infill: 60)
+  or made by print(process: "SLS"), material "PA12"
+
+  // Gemessen: Rand des Schalters 21,1 x 15 x 2 mm
+  param rand_b: length = 21.1 in 14..34 "Schalterrand Breite"
+  param rand_h: length = 15 in 9..28 "Schalterrand Höhe"
+  param rand_t: length = 2 in 1..3 "Schalterrand Dicke"
+  sketch plan on xy { p = rect(37, 21, corner: 6) }
+  platte = extrude(plan, 4)
+  aussen = chamfer(edges(platte.top, platte.sides), 1.2)
+  // Tasche für den Rand, darüber greift der Rahmen über: der Schalter lässt sich nicht nach außen ziehen
+  sketch tasche_plan on platte.bottom { t = rect(rand_b + 0.5, rand_h + 0.5, corner: 1) }
+  tasche = cut(tasche_plan, depth: rand_t + 0.1)
+  sketch fenster_plan on platte.top { f = rect(rand_b - 5.2, rand_h - 4.2, corner: 1.2) }
+  fenster = cut(fenster_plan)
+  schraeg = chamfer(edges(platte.top, fenster.walls), 1)
+  // Blindlöcher, von außen ist keine Schraube zu sehen
+  pilot = hole(platte.bottom, at: [[-14.2, 0], [14.2, 0]], d: 2.7, depth: 3.2)
+  frame print_bed = place(platte.top, at: [0, 0])
+  frame sitz = place(platte.bottom, at: [0, 0])
+}

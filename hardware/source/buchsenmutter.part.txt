@@ -1,0 +1,11 @@
+partdown 2
+part "Mutter der USB-C-Buchse" {
+  material "ABS"
+  color "#3a3d42"
+  bought
+  designation ""
+  // rough: Mutter ist vorhanden, Maße geschätzt. Im Korpus sind 18 mm frei
+  sketch plan on xy { m = ngon(6, across: 14) - circle(d: 10.7) }
+  mutter = extrude(plan, 3)
+  frame sitz = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

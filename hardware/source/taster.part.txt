@@ -1,0 +1,20 @@
+partdown 2
+part "Arcade-Taster 30 mm" {
+  param farbe_dunkel: count = 0 in 0..1 "Variante"
+  material "ABS"
+  color "#e8b43a"
+  bought
+  designation "Arcade-Taster, 30 mm Einbauloch"
+  // rough: Durchmesser und Höhe vom Händlerbild, Anschlüsse geschätzt, Randhöhe gemessen
+  sketch rand_plan on xy { r = circle(d: 33) }
+  rand = extrude(rand_plan, 4)
+  rund = fillet(edges(rand.top, rand.sides), 1.5)
+  sketch k_plan on rand.top { r = circle(d: 26) }
+  knopf = extrude(k_plan, 3.5)
+  k_rund = fillet(edges(knopf.end, knopf.sides), 1.2)
+  sketch h_plan on rand.bottom { r = circle(d: 30) }
+  huelse = extrude(h_plan, 21.5)
+  sketch s_plan on huelse.end { r = rect(12, 8) }
+  schalter = extrude(s_plan, 8)
+  frame sitz = place(rand.bottom, at: [0, 0])
+}

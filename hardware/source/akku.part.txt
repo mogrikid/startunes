@@ -1,0 +1,14 @@
+partdown 2
+part "LiPo-Akku mit Schutzschaltung" {
+  material "LiPo" (density: 0.0021 g/mm3)
+  color "#9aa7b5"
+  bought
+  designation "AFTERTECH 606090, 3,7 V, 4000 mAh, mit Schutzschaltung und Stecker JST PHR-02"
+  // rough: Händlerangabe, noch nicht nachgemessen
+  param akku_l: length = 90 in 85..100 "Länge"
+  param akku_b: length = 60 in 55..63 "Breite"
+  param akku_h: length = 6 in 5..9 "Dicke"
+  sketch plan on xy { p = rect(akku_l, akku_b, corner: 3) }
+  zelle = extrude(plan, akku_h)
+  frame sitz = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

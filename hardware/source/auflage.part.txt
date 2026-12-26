@@ -1,0 +1,43 @@
+partdown 2
+part "Figuren-Auflage" {
+  material "PETG"
+  color "#d9653b"
+  made by print(walls: 3, infill: 20, supports: true, multicolor: true, piece: "auflage")
+  or made by print(process: "SLS"), material "PA12"
+
+  // why: ein einzelnes Paar 6 x 2 mm hält rund 1,7 N, die Box wiegt über 7 N und bleibt stehen
+  param magnet_d: length = 6 in 4..6 "Magnet Durchmesser"
+  param haut: length = 0.8 in 0.8..1.4 "Haut über den Magneten"
+  // Gemessen: 43 x 40,5 mm, Löcher 3 mm
+  param nfc_l: length = 43 in 38..45 "PN532 Länge"
+  param nfc_b: length = 40.5 in 36..43 "PN532 Breite"
+  // Lochmitten, von innen gesehen, Seite mit HW-147 zeigt nach unten in die Box
+  let nfc_punkte = [[-14, -12.75], [13.7, 12.55]]
+  sketch flansch_plan on xy(120) { f = circle(d: 100) }
+  flansch = extrude(flansch_plan, 4)
+  sketch teller_plan on flansch.top { t = circle(d: 83.6) }
+  // Oben bündig mit der Deckfläche der Box
+  teller = extrude(teller_plan, 6)
+  // Kleine Fase gegen eine scharfe Kante an der Fuge
+  rand_aussen = chamfer(edges(teller.top, teller.sides), 0.4)
+  // Stern als bündige Einlage in zweiter Farbe, die Fläche bleibt eben. In der runden Mitte liegt der Magnet unter durchgehendem Material
+  let stern_t = 0.4
+  sketch stern_plan on teller.top { s = polygon([[0.000, 16.000], [4.408, 6.068], [15.217, 4.944], [7.133, -2.318], [9.405, -12.944], [0.000, -7.500], [-9.405, -12.944], [-7.133, -2.318], [-15.217, 4.944], [-4.408, 6.068]], corner: 1.5) - circle(d: 9) }
+  stern_tasche = cut(stern_plan, depth: stern_t)
+  // Platine liegt bündig und hat 0,5 mm Spiel, die Mitte ist für Lötstellen vertieft
+  sketch nfc_plan on flansch.bottom { p = rect(nfc_l + 1, nfc_b + 1) }
+  nfc_tasche = cut(nfc_plan, depth: 1.9)
+  // Zwei runde Dome bleiben stehen, darin sitzen die Schrauben. Sie brauchen 1,9 mm hohe Stützen
+  sketch nfc_tief on xy(124.4) { p = rect(nfc_l - 2, nfc_b - 2) - repeat(circle(d: 6.4), at: nfc_punkte) }
+  nfc_freiraum = cut(nfc_tief, depth: 4.4)
+  // M3 x 6 greift 4,4 mm, das Loch ist 5,8 mm tief und endet 2,3 mm unter der Oberseite
+  sketch nfc_pilot on xy(127.7) { l = repeat(circle(d: 2.7), at: nfc_punkte) }
+  nfc_loch = cut(nfc_pilot, depth: 8)
+  // Ein Magnet in der Mitte, ganz eingeschlossen: Druckpause bei 9,2 mm, einlegen, weiterdrucken
+  sketch magnete on xy(130 - haut) { m = circle(d: magnet_d + 0.3) }
+  magnet_tasche = cut(magnete, depth: 2.2)
+  schrauben = hole(flansch.bottom, at: grid(center: [0, 0], count: [2, 2], step: [65, 65]), d: 3.4)
+  frame print_bed = place(flansch.bottom, at: [45, 0])
+  frame koepfe = axis(schrauben, at: flansch.bottom)
+  frame welt = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

@@ -1,0 +1,21 @@
+partdown 2
+part "Runde USB-C-Buchse" {
+  material "ABS"
+  color "#26282b"
+  bought
+  designation "USB-C-Einbaubuchse, rund, mit Mutter, 4 Litzen, für 10,8-mm-Loch"
+  // rough: Bund auf Fotos geschätzt, er liegt nur außen auf. Tiefe hinter dem Bund gemessen
+  param bund_d: length = 13 in 11..14.4 "Bund Durchmesser"
+  param tiefe: length = 15 in 10..25 "Tiefe hinter dem Bund"
+  sketch bund_plan on xy { b = circle(d: bund_d) }
+  bund = extrude(bund_plan, 1.8)
+  kante = fillet(edges(bund.end, bund.sides), 0.8)
+  sketch koerper_plan on bund.start { k = circle(d: 10.6) }
+  koerper = extrude(koerper_plan, tiefe)
+  sketch schlitz_plan on bund.end { s = slot(from: [-2.9, 0], to: [2.9, 0], width: 3.2) }
+  schlitz = cut(schlitz_plan, depth: 7)
+  // Platz für die Litzen
+  sketch litzen_plan on koerper.end { l = repeat(circle(d: 1.5), at: [[-1.5, 1.5], [1.5, 1.5], [-1.5, -1.5], [1.5, -1.5]]) }
+  litzen = extrude(litzen_plan, 10)
+  frame sitz = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

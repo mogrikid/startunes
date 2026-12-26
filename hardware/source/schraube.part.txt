@@ -1,0 +1,15 @@
+partdown 2
+part "Schraube M3" {
+  param laenge: length = 8 in 4..20 "Länge"
+  material "304 stainless steel"
+  color "#a8adb3"
+  bought
+  designation "M3 x {laenge} Zylinderkopf, Innensechskant, Edelstahl"
+  sketch k_plan on xy { k = circle(d: 5.5) }
+  kopf = extrude(k_plan, 3)
+  sketch s_plan on kopf.bottom { s = circle(d: 2.9) }
+  schaft = extrude(s_plan, laenge)
+  sketch b_plan on kopf.top { b = ngon(6, across: 2.5) }
+  innensechskant = cut(b_plan, depth: 1.3)
+  frame sitz = place(kopf.bottom, at: [0, 0])
+}

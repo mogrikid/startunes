@@ -1,0 +1,10 @@
+partdown 2
+part "Unterlegscheibe M3" {
+  material "304 stainless steel"
+  bought
+  designation "M3, 7 mm außen, 0,5 mm dick"
+  sketch plan on xy { r = circle(d: 7) - circle(d: 3.2) }
+  ring = extrude(plan, 0.5)
+  frame sitz = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame oben = place(origin: [0, 0, 0.5], z: [0, 0, 1], x: [1, 0, 0])
+}

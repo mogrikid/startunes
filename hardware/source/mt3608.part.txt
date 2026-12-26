@@ -1,0 +1,14 @@
+partdown 2
+part "Mini-Boost-Modul" {
+  material "FR4" (density: 0.0019 g/mm3)
+  color "#3d6fb0"
+  bought
+  designation "Mini-Boost 3,7 V auf 5/8/9/12 V, 22 x 11 mm, Pads A und B offen für 5 V"
+  // rough: Maße aus Händlerangaben, nachmessen
+  sketch plan on xy { p = rect(11, 22) }
+  pcb = extrude(plan, 1.2)
+  sketch c_plan on pcb.top { c = rect(6.5, 7) }
+  bauteil = extrude(c_plan, 2.4)
+  color bauteil "#b9bec4"
+  frame sitz = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

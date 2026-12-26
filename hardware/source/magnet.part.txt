@@ -1,0 +1,13 @@
+partdown 2
+part "Neodym-Magnet" {
+  // Vorhanden: 4 x 2, 5 x 2, 6 x 2 und 10 x 2 mm
+  param d: length = 4 in 4..10 "Durchmesser"
+  param dicke: length = 2 in 1.5..3 "Dicke"
+  material "NdFeB" (density: 0.0075 g/mm3)
+  color "#c9ced4"
+  bought
+  designation "Neodym-Scheibe {d} x {dicke} mm"
+  sketch p on xy { c = circle(d: d) }
+  scheibe = extrude(p, dicke)
+  frame sitz = place(scheibe.top, at: [0, 0])
+}

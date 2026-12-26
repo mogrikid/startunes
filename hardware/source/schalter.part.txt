@@ -1,0 +1,17 @@
+partdown 2
+part "Kippschalter Ein-Aus" {
+  material "ABS"
+  color "#70757c"
+  bought
+  designation "Wippschalter KCD1, Ausschnitt 19 x 13 mm, 22 mm tief"
+  sketch r_plan on xy { r = rect(21.1, 15, corner: 1) }
+  rand = extrude(r_plan, 2)
+  sketch w_plan on rand.top { r = rect(15, 10, corner: 1) }
+  wippe = extrude(w_plan, 2.5)
+  color wippe "#d9653b"
+  sketch b_plan on rand.bottom { r = rect(19, 13) }
+  gehaeuse = extrude(b_plan, 14)
+  sketch p_plan on gehaeuse.end { a = rect(1, 6, center: [-5, 0]) + rect(1, 6, center: [5, 0]) }
+  pins = extrude(p_plan, 8)
+  frame sitz = place(rand.bottom, at: [0, 0])
+}

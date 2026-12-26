@@ -1,0 +1,23 @@
+partdown 2
+part "CYD ESP32-2432S028 mit USB-C" {
+  material "FR4" (density: 0.0019 g/mm3)
+  mass 50 g
+  color "#e0b020"
+  bought
+  designation "ESP32-2432S028, 2,8 Zoll, USB-C"
+  // rough: Bauteile vereinfacht, Umriss und Löcher nach Maßblatt
+  sketch pcb_plan on yz(55.8) { p = rect(86, 50, center: [14.3, 72], corner: 4) }
+  pcb = extrude(pcb_plan, 1.5)
+  sketch lcd_plan on pcb.end { l = rect(69, 50, center: [14.3, 72], corner: 0.5) }
+  lcd = extrude(lcd_plan, 4.5)
+  color lcd "#202a36"
+  sketch usb_plan on pcb.start { c = rect(7.5, 9, center: [-54.1, 70.2]) + rect(6, 7.6, center: [-54.5, 60.4]) }
+  usb = extrude(usb_plan, 3.1)
+  color usb "#b9bec4"
+  sketch chip_plan on pcb.start { c = rect(25, 18, center: [15, 72]) + rect(15, 16.5, center: [-19.2, 54]) }
+  chips = extrude(chip_plan, 3)
+  color chips "#8c9299"
+  loecher_ref = hole(pcb.start, at: [[24.7, 51], [24.7, 93], [-53.3, 51], [-53.3, 93]], d: 3.2)
+  frame koepfe = axis(loecher_ref, at: pcb.start)
+  frame welt = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

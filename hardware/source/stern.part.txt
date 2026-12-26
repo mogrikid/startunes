@@ -1,0 +1,12 @@
+partdown 2
+part "Stern-Einlage" {
+  material "PETG"
+  color "#f3e2bf"
+  made by print(walls: 3, infill: 100, multicolor: true, piece: "auflage")
+
+  use auflage = part("auflage.part")
+  // Wird zusammen mit der Auflage in zweiter Farbe gedruckt, oben bündig
+  sketch plan on xy(130 - auflage.stern_t) { s = polygon([[0.000, 16.000], [4.408, 6.068], [15.217, 4.944], [7.133, -2.318], [9.405, -12.944], [0.000, -7.500], [-9.405, -12.944], [-7.133, -2.318], [-15.217, 4.944], [-4.408, 6.068]], corner: 1.5) - circle(d: 9) }
+  einlage = extrude(plan, auflage.stern_t)
+  frame welt = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

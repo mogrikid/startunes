@@ -1,0 +1,25 @@
+partdown 2
+part "Figurenfuß (Beispiel, gehört zur Figur)" {
+  material "PETG"
+  color "#f3e2bf"
+  made by print(walls: 3, infill: 30)
+  or made by print(process: "SLS"), material "PA12"
+
+  // why: nie unter 32 mm, sonst passt der Fuß allein in den Prüfzylinder für Kleinteile (31,7 mm)
+  param sockel_d: length = 40 in 32..66 "Durchmesser (nie unter 32 mm: Verschlucken)"
+  param magnet_d: length = 6 in 4..6 "Magnet Durchmesser"
+  param nfc_d: length = 25 in 20..26 "NFC-Aufkleber Durchmesser"
+  let unten = 130
+  sketch plan on xy(unten) { p = circle(d: sockel_d) }
+  scheibe = extrude(plan, 5.2)
+  kante = fillet(edges(scheibe.top, scheibe.sides), 1.2)
+  fase = chamfer(edges(scheibe.bottom, scheibe.sides), 0.6)
+  // Druckpause bei 3,6 mm: erst Magnet, dann Aufkleber einlegen, weiterdrucken. Der Magnet darf fehlen
+  sketch nfc_plan on xy(unten + 3.6) { n = circle(d: nfc_d + 1) }
+  nfc_tasche = cut(nfc_plan, depth: 0.4)
+  // why: der Magnet liegt in der offenen Mitte der Spule und 0,4 mm tiefer, damit er den Aufkleber wenig stört
+  sketch magnet_plan on xy(unten + 3.4) { m = circle(d: magnet_d + 0.3) }
+  magnet_tasche = cut(magnet_plan, depth: 2.6)
+  frame print_bed = place(scheibe.bottom, at: [0, 0])
+  frame welt = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

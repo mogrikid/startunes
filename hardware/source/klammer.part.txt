@@ -1,0 +1,14 @@
+partdown 2
+part "Halteklammer" {
+  material "PETG"
+  color "#d9653b"
+  made by print(walls: 3, infill: 60)
+  or made by print(process: "SLS"), material "PA12"
+
+  sketch plan on xy { p = rect(11, 9, center: [1.5, 0], corner: 2) }
+  klotz = extrude(plan, 3)
+  loch = hole(klotz.top, at: [0, 0], d: 3.4)
+  frame print_bed = place(klotz.bottom, at: [0, 0])
+  frame sitz = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame kopf = axis(loch, at: klotz.top)
+}

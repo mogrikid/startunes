@@ -1,0 +1,65 @@
+partdown 2
+part "Bodenplatte" {
+  material "PETG"
+  color "#d9653b"
+  made by print(walls: 3, infill: 20)
+  or made by print(process: "SLS"), material "PA12"
+
+  param seite: length = 130 in 126..150 "Außenmaß Breite und Tiefe"
+  // rough: Händlerangabe zum AFTERTECH 606090, noch nicht nachgemessen
+  param akku_l: length = 90 in 85..100 "Akku Länge"
+  param akku_b: length = 60 in 55..63 "Akku Breite"
+  param akku_h: length = 6 in 5..9 "Akku Dicke"
+  // why: LiPo-Zellen werden mit der Zeit dicker, sie dürfen nie eingeklemmt sein
+  param akku_luft: length = 1.2 in 1..3 "Luft über dem Akku"
+  // Seitlich 0,5 mm Luft je Seite, dünner Schaumstoff nimmt das Spiel
+  let fach_l = akku_l + 1
+  let fach_b = akku_b + 1
+  let rand = 2
+  let fach_h = akku_h + akku_luft
+  // Hintere Kante bleibt fest, vor den Schienen der Module
+  let fach_y = 21.4 - rand - fach_b / 2
+  sketch plan on xy { p = rect(seite, seite, corner: 16) }
+  platte = extrude(plan, 5)
+  standkante = chamfer(edges(platte.bottom, platte.sides), 1.5)
+  // Vier M3-Schrauben von unten, Köpfe versenkt
+  schrauben = hole(platte.bottom, at: grid(center: [0, 0], count: [2, 2], step: [seite - 26, seite - 26]), d: 3.4, counterbore_d: 6.6, counterbore_depth: 3.2)
+  // Rahmen hält den Akku seitlich. Offen an beiden kurzen Seiten für das Kabel und vorn zum Herausheben, frei von den Eckblöcken des Korpus
+  sketch akku_plan on platte.top { e = rect(fach_l + 2 * rand, fach_b + 2 * rand, center: [0, fach_y], corner: 2) - rect(fach_l, fach_b, center: [0, fach_y]) - rect(fach_l + 20, 22, center: [0, fach_y]) - rect(24, 20, center: [0, fach_y - fach_b / 2 - 4]) - repeat(rect(20, 20), at: grid(center: [0, 0], count: [2, 2], step: [108, 108])) }
+  akku_rahmen = extrude(akku_plan, fach_h)
+  // why: die Zelle drückt beim Sturz von unten gegen die Abdeckung, mit nur vier Schrauben an den Enden bog sie sich zu weit
+  // Acht Dome neben dem Akku tragen die Abdeckung, die Schrauben stehen senkrecht neben der Zelle
+  let hinten = fach_y + fach_b / 2 + 4.5
+  let vorne = fach_y - fach_b / 2 - 4.9
+  let aussen = fach_l / 2 + 4.5
+  let deckel_punkte = [[-aussen, fach_y - 20], [aussen, fach_y - 20], [-aussen, fach_y + 20], [aussen, fach_y + 20], [-22, vorne], [22, vorne], [-15, hinten], [15, hinten]]
+  sketch deckel_dome_plan on platte.top { d = repeat(circle(d: 7), at: deckel_punkte) - rect(fach_l, fach_b, center: [0, fach_y]) }
+  deckel_dome = extrude(deckel_dome_plan, fach_h)
+  deckel_loch = hole(deckel_dome.end, at: deckel_punkte, d: 2.7, depth: 7)
+
+  // Auflageschienen mit Anschlag, in der Mitte frei für Lötstellen
+  sketch tp_plan on platte.top { r = rect(21.2, 30, center: [0, 45.6]) - rect(12, 38, center: [0, 46]) }
+  tp_schiene = extrude(tp_plan, 5.2)
+  sketch tp_bett on xy(10.2) { r = rect(17.8, 28.4, center: [0, 45.6]) }
+  tp_tasche = cut(tp_bett, depth: 0.6)
+  // Boost-Modul 22 x 11 mm
+  sketch mt_plan on platte.top { r = rect(14.4, 25.4, center: [-31, 37.5]) - rect(7, 30, center: [-31, 37.5]) }
+  mt_schiene = extrude(mt_plan, 5.2)
+  sketch mt_bett on xy(10.2) { r = rect(11.4, 22.4, center: [-31, 37.5]) }
+  mt_tasche = cut(mt_bett, depth: 0.8)
+  // Verstärker, Breite 17,8 mm gemessen, 0,2 mm Luft je Seite
+  sketch mx_plan on platte.top { r = rect(21.2, 22.4, center: [31.5, 34]) - rect(11.5, 27, center: [31.5, 34]) }
+  mx_schiene = extrude(mx_plan, 5.2)
+  sketch mx_bett on xy(10.2) { r = rect(18.2, 19.4, center: [31.5, 34]) }
+  mx_tasche = cut(mx_bett, depth: 1.2)
+  // Dome für die Halteklammern
+  let dome_punkte = [[-13.9, 50], [13.9, 50], [-42.5, 37.5], [-19.5, 37.5], [17.6, 34], [45.4, 34]]
+  sketch dom_plan on platte.top { d = repeat(circle(d: 7), at: dome_punkte) }
+  dome = extrude(dom_plan, 5.5)
+  dom_loch = hole(dome.end, at: dome_punkte, d: 2.7, depth: 8)
+  frame deckel_sitz = place(origin: [0, fach_y, 5 + fach_h], z: [0, 0, 1], x: [1, 0, 0])
+  frame akku_sitz = place(origin: [0, fach_y, 5], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(platte.bottom, at: [0, 0])
+  frame koepfe = axis(schrauben, at: platte.bottom)
+  frame welt = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

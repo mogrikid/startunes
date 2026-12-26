@@ -1,0 +1,19 @@
+partdown 2
+part "Magnetleiste" {
+  material "PETG"
+  color "#d9653b"
+  made by print(walls: 3, infill: 50)
+  or made by print(process: "SLS"), material "PA12"
+
+  use korpus = part("korpus.part")
+  let auf = korpus.halb - korpus.wand - 1.5
+  // Verschließt die drei Magnettaschen im Korpus, damit sie nicht nur am Kleber hängen
+  sketch plan on yz(auf - 2) { p = rect(66, 12.8, center: [12, 39.8], corner: 3) }
+  leiste = extrude(plan, 2)
+  sketch zapfen_plan on leiste.end { z = repeat(circle(d: korpus.magnet_d - 0.4), at: [[-13, 40], [12, 40], [37, 40]]) }
+  zapfen = extrude(zapfen_plan, 1.4)
+  loecher = hole(leiste.start, at: [[0.5, 40], [-24.5, 40]], d: 3.4)
+  frame print_bed = place(leiste.start, at: [-12, 40])
+  frame koepfe = axis(loecher, at: leiste.start)
+  frame welt = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

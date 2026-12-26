@@ -1,0 +1,11 @@
+# build output and libraries
+.arduino/
+# secrets and personal settings: never commit
+ota-password.txt
+ota-passwort.txt
+config_local.h
+*.mp3
+.env*
+# local leftovers
+.DS_Store
+.claude/

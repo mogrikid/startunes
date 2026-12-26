@@ -1,0 +1,33 @@
+partdown 2
+part "Akku-Abdeckung" {
+  material "PETG"
+  color "#d9653b"
+  made by print(walls: 3, infill: 40)
+  or made by print(process: "SLS"), material "PA12"
+
+  // rough: dieselben Akkumaße wie im Boden, noch nicht nachgemessen
+  param akku_l: length = 90 in 85..100 "Akku Länge"
+  param akku_b: length = 60 in 55..63 "Akku Breite"
+  param dicke: length = 3 in 2.4..3.4 "Dicke der Abdeckung"
+  let fach_l = akku_l + 1
+  let fach_b = akku_b + 1
+  let rand = 2
+  let fach_y = 21.4 - rand - fach_b / 2
+  let hinten = fach_b / 2 + 4.5
+  let vorne = -fach_b / 2 - 4.9
+  let aussen = fach_l / 2 + 4.5
+  let punkte = [[-aussen, -20], [aussen, -20], [-aussen, 20], [aussen, 20], [-22, vorne], [22, vorne], [-15, hinten], [15, hinten]]
+  // Frei von den Eckblöcken im Korpus
+  // Liegt auf Rahmen und Domen auf, nie auf dem Akku. Hält ihn unten und trennt ihn vom Lautsprecher
+  sketch plan on xy { p = rect(fach_l + 2 * rand, fach_b + 2 * rand, corner: 2) + repeat(circle(d: 9), at: punkte) - repeat(rect(20, 20), at: grid(center: [0, -fach_y], count: [2, 2], step: [108, 108])) }
+  platte = extrude(plan, dicke)
+  // Lüftungsschlitze neben dem Lautsprechermagneten, nicht darunter
+  sketch schlitz_plan on platte.top { s = repeat(slot(from: [0, -14], to: [0, 14], width: 3), at: [[-38, 0], [-31, 0], [31, 0], [38, 0]]) }
+  schlitze = cut(schlitz_plan)
+  // Unten gebrochene Kanten, damit nichts Scharfes zur Folie der Zelle zeigt
+  weiche_schlitze = chamfer(edges(schlitze.walls, platte.bottom), 0.6)
+  schrauben = hole(platte.top, at: punkte, d: 3.4)
+  frame print_bed = place(platte.top, at: [0, 0])
+  frame koepfe = axis(schrauben, at: platte.top)
+  frame sitz = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

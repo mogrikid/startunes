@@ -1,0 +1,27 @@
+partdown 2
+part "Tasterring" {
+  material "PETG"
+  color "#d9653b"
+  made by print(walls: 4, infill: 60)
+  or made by print(process: "SLS"), material "PA12"
+
+  // Randhöhe gemessen
+  param rand_d: length = 33 in 27..36 "Tasterrand Durchmesser"
+  param rand_t: length = 4 in 1.5..5 "Tasterrand Höhe"
+  param fenster_d: length = 28 in 22..31 "Öffnung für die Tasterkappe"
+  let punkte = [[-14, 14], [14, -14]]
+  sketch plan on xy { p = circle(d: rand_d + 5) + repeat(circle(d: 8.4), at: punkte) }
+  platte = extrude(plan, rand_t + 1.6)
+  aussen = chamfer(edges(platte.top, platte.sides), 1)
+  // Tasche für den Rand, der Kragen darüber hält den Taster gegen Herausziehen
+  sketch tasche_plan on platte.bottom { t = circle(d: rand_d + 0.5) }
+  tasche = cut(tasche_plan, depth: rand_t + 0.1)
+  sketch fenster_plan on platte.top { f = circle(d: fenster_d) }
+  fenster = cut(fenster_plan)
+  schraeg = chamfer(edges(platte.top, fenster.walls), 0.6)
+  // Blindlöcher, von außen ist keine Schraube zu sehen
+  pilot = hole(platte.bottom, at: [[14, 14], [-14, -14]], d: 2.7, depth: rand_t + 0.4)
+  frame koepfe = axis(pilot, at: platte.bottom)
+  frame print_bed = place(platte.top, at: [0, 0])
+  frame sitz = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}
