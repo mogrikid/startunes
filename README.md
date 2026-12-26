@@ -14,7 +14,7 @@ It began as a weekend idea, a cheap ESP32 display board and a drawer full of par
 
 - **Figures start folders.** Each NFC sticker plays one folder, track by track. The same figure continues where it paused.
 - **Two buttons.** Short press: quieter or louder. Long press: previous or next track.
-- **Web page at `http://startunes.local`.** Drag in MP3s or whole folders, assign them to a figure, set the volume, install updates. The page and the display are in German.
+- **Web page at `http://startunes.local`.** Drag in MP3s or whole folders, assign them to a figure, set the volume, install updates. The page and the display are in German for now; a language setting (English and German) comes with the next firmware update.
 - **Dark by default.** The display turns off after one minute. Only a tap on it turns it on again, for one more minute.
 - **Volume limit** in software, plus a resistor that works even if the software fails.
 - **Switch off at any time.** Playback never writes to the SD card, and uploads go to a temporary file first.
@@ -23,7 +23,7 @@ It began as a weekend idea, a cheap ESP32 display board and a drawer full of par
 
 ![The StarTunes web page with sample data](docs/img/web-page.png)
 
-*The web page, shown with sample data. It runs on the box itself and works on phones too.*
+*The web page in English (coming with the next firmware update), shown with sample data. It runs on the box itself and works on phones too.*
 
 ## ⚠️ Read this first
 

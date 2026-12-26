@@ -6,7 +6,7 @@
 
 StarTunes ist eine selbst gebaute Musikbox für kleine Ohren: ein freundlicher Würfel mit 13 cm Kantenlänge, zwei großen Tasten als Augen und einem Lautsprecher, der lächelt. Ohne Cloud, ohne Konto, ohne Abo. Lieder und Geschichten liegen auf einer SD-Karte in der Box, und du spielst sie im eigenen WLAN über den Browser auf.
 
-![Die Webseite der Box mit Testdaten](docs/img/web-page.png)
+![Die Webseite der Box mit Testdaten](docs/img/web-page-de.png)
 
 *Die Webseite läuft auf der Box selbst, hier mit Testdaten. Lieder und ganze Ordner ziehst du einfach hinein.*
 
