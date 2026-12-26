@@ -14,12 +14,16 @@ It began as a weekend idea, a cheap ESP32 display board and a drawer full of par
 
 - **Figures start folders.** Each NFC sticker plays one folder, track by track. The same figure continues where it paused.
 - **Two buttons.** Short press: quieter or louder. Long press: previous or next track.
-- **Web page at `http://startunes.local`.** Upload MP3s, assign them to a figure, set the volume, install updates. The page and the display are in German.
+- **Web page at `http://startunes.local`.** Drag in MP3s or whole folders, assign them to a figure, set the volume, install updates. The page and the display are in German.
 - **Dark by default.** The display turns off after one minute. Only a tap on it turns it on again, for one more minute.
 - **Volume limit** in software, plus a resistor that works even if the software fails.
 - **Switch off at any time.** Playback never writes to the SD card, and uploads go to a temporary file first.
 - **Updates over Wi-Fi**, with a fallback to the old version if the new one does not start properly.
 - **Rechargeable** by USB-C.
+
+![The StarTunes web page with sample data](docs/img/web-page.png)
+
+*The web page, shown with sample data. It runs on the box itself and works on phones too.*
 
 ## ⚠️ Read this first
 
@@ -77,7 +81,7 @@ cd startunes
 1. Insert a microSD card formatted as **FAT32**.
 2. The display shows a Wi-Fi called **StarTunes-Setup** and its 8-digit password. Join it with your phone.
 3. If no page opens, go to `http://192.168.4.1`. Choose your home Wi-Fi and save.
-4. Open **`http://startunes.local`**, hold a chip to the box, give the folder a name, select your MP3s and upload.
+4. Open **`http://startunes.local`**, hold a chip to the box, and drag your MP3s or a folder onto the page. Check the name, choose the chip and upload.
 
 Name tracks `01 - …`, `02 - …` to set their order. To change the Wi-Fi later, hold the louder button while switching on.
 

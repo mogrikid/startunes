@@ -6,6 +6,10 @@
 
 StarTunes ist eine selbst gebaute Musikbox für kleine Ohren: ein freundlicher Würfel mit 13 cm Kantenlänge, zwei großen Tasten als Augen und einem Lautsprecher, der lächelt. Ohne Cloud, ohne Konto, ohne Abo. Lieder und Geschichten liegen auf einer SD-Karte in der Box, und du spielst sie im eigenen WLAN über den Browser auf.
 
+![Die Webseite der Box mit Testdaten](docs/img/web-page.png)
+
+*Die Webseite läuft auf der Box selbst, hier mit Testdaten. Lieder und ganze Ordner ziehst du einfach hinein.*
+
 ## ⚠️ Bitte zuerst lesen
 
 Das ist ein **Bastelprojekt und kein geprüftes Spielzeug**. Nachbau und Nutzung geschehen auf eigene Gefahr.
@@ -30,7 +34,7 @@ cd startunes
 ```
 
 3. Mit dem WLAN **StarTunes-Setup** verbinden (Passwort steht auf dem Display) und dein WLAN auswählen
-4. **http://startunes.local** öffnen, Chip an die Box halten, MP3s hochladen
+4. **http://startunes.local** öffnen, Chip an die Box halten, MP3s oder einen Ordner auf die Seite ziehen
 5. Gehäuse [drucken](README.md#printing), [verdrahten](README.md#wiring) und mit der [Bauanleitung (PDF, englisch)](docs/build-guide.pdf) zusammenbauen
 
 Lieber automatisch? Gib [diesen Prompt](docs/LLM_PROMPT.md) einem KI-Programmierassistenten auf deinem Computer.
