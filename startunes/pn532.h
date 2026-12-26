@@ -53,4 +53,11 @@ public:
     *len = r[6]; if (!*len || *len > 7) return 0;
     memcpy(uid, r + 7, *len); return 1;
   }
+  // Sparmodus: Funkfeld aus, die naechste I2C-Anfrage weckt ihn
+  bool powerDown() { const uint8_t c[] = {0x16, 0x80}; uint8_t r[2]; return cmd(c, 2, r, 2, 100) && !(r[1] & 0x3F); }
+  bool wake() {
+    const uint8_t sam[] = {0x14, 1, 0x14, 1}; uint8_t r[1];
+    stuck = false; start(); put(0x48); stop(); delay(2);
+    return cmd(sam, 4, r, 1, 100) || begin();
+  }
 };

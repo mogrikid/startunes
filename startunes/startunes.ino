@@ -522,6 +522,7 @@ void goToSleep(int testCycles = 0) {                   // testCycles: nur fuer d
   if (tapArmed) { gpio_wakeup_enable((gpio_num_t)PIN_T_IRQ, GPIO_INTR_LOW_LEVEL); esp_sleep_enable_gpio_wakeup(); }
   bool armed = readBtn() == NONE;                      // ohne angeschlossene Taster nicht reagieren
   String before = chipNow; int miss = 0;
+  if (nfcOk) nfc.powerDown();                          // Funkfeld nur kurz zum Nachsehen an
   esp_sleep_enable_timer_wakeup(SLEEP_POLL_MS * 1000ULL);
   for (;;) {
     esp_light_sleep_start();
@@ -531,12 +532,15 @@ void goToSleep(int testCycles = 0) {                   // testCycles: nur fuer d
     if (testCycles && --testCycles == 0) break;
     if (nfcOk) {
       uint8_t u[7], n = 0;
-      if (nfc.readUid(u, &n) > 0) {
+      int got = nfc.wake() ? nfc.readUid(u, &n) : -1;
+      if (got > 0) {
         char s[15] = ""; for (int i = 0; i < n; i++) sprintf(s + 2 * i, "%02X", u[i]);
         miss = 0; if (before != s) break;
-      } else if (before.length() && ++miss >= 3) { before = ""; chipNow = ""; }
+      } else if (got == 0 && before.length() && ++miss >= 3) { before = ""; chipNow = ""; }
+      nfc.powerDown();
     }
   }
+  if (nfcOk && !nfc.wake()) nfcOk = false;             // pollNfc startet ihn dann neu
   Serial.println("wake");
   lcd.wakeup(); ledcAttachPin(PIN_BL, 0); screenOn = false; activity();
   gpio_wakeup_disable((gpio_num_t)PIN_T_IRQ); esp_sleep_disable_wakeup_source(ESP_SLEEP_WAKEUP_ALL);
