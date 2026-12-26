@@ -31,8 +31,8 @@ This is a **hobby prototype, not a certified toy**. Nobody has tested it against
 - **Never connect USB at the display board while the battery side is powered.**
 - Have someone qualified check the finished box before a child uses it.
 
-**Tested so far:** NFC, playback, buttons, Wi-Fi upload and updates, running from a cell, and starting to charge.
-**Not tested yet:** the printed battery bay with its cover, a drop, a complete charge, running time, waking from sleep, and loudness.
+**Tested so far:** NFC, playback, buttons, Wi-Fi upload and updates, running from a cell, starting to charge, and waking from short sleep by figure, button and tap.
+**Not tested yet:** the printed battery bay with its cover, a drop, a complete charge, running time, sleeping for hours, power use during sleep, and loudness.
 
 ## What is in here
 

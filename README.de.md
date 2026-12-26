@@ -16,7 +16,7 @@ Das ist ein **Bastelprojekt und kein geprüftes Spielzeug**. Nachbau und Nutzung
 - **Nie USB am Display-Board anschließen, solange die Akkuseite Strom liefert.**
 - Lass die fertige Box von einer fachkundigen Person prüfen, bevor ein Kind sie benutzt.
 
-Noch nicht getestet: gedrucktes Akkufach, Sturz, vollständiges Laden, Laufzeit, Aufwachen aus dem Schlaf und Lautstärke.
+Noch nicht getestet: gedrucktes Akkufach, Sturz, vollständiges Laden, Laufzeit, stundenlanger Schlaf, Stromverbrauch im Schlaf und Lautstärke. Das Aufwachen aus kurzem Schlaf durch Figur, Taste und Antippen ist getestet.
 
 ## Nachbauen
 
