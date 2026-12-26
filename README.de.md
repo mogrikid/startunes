@@ -36,3 +36,7 @@ cd startunes
 Lieber automatisch? Gib [diesen Prompt](docs/LLM_PROMPT.md) einem KI-Programmierassistenten auf deinem Computer.
 
 Alle Einzelheiten stehen in der [englischen Anleitung](README.md).
+
+## Lizenz
+
+StarTunes steht komplett unter der [GPL-3.0](LICENSE): Software, Gehäuse, Schaltpläne und Anleitungen. Nachbauen, Ändern und Weitergeben sind erlaubt. Weitergegebene Änderungen müssen unter derselben Lizenz stehen. Es gibt keine Gewährleistung.

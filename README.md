@@ -126,4 +126,4 @@ PETG is recommended for a box that a child uses. PLA is fine for a test. The 3MF
 
 StarTunes uses [ESP8266Audio](https://github.com/earlephilhower/ESP8266Audio) (GPL-3.0), [LovyanGFX](https://github.com/lovyan03/LovyanGFX), [ArduinoJson](https://arduinojson.org) and the [Arduino core for ESP32](https://github.com/espressif/arduino-esp32). `setup.sh` downloads them; they are not part of this repository.
 
-A license for StarTunes itself has not been chosen yet.
+StarTunes is licensed under the [GNU General Public License v3.0](LICENSE): firmware, case files, diagrams and guides. You may build, change and share it. If you pass on a changed version, it must stay under the same license. There is no warranty.
