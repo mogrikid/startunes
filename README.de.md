@@ -6,6 +6,8 @@
 
 StarTunes ist eine selbst gebaute Musikbox für kleine Ohren: ein freundlicher Würfel mit 13 cm Kantenlänge, zwei großen Tasten als Augen und einem Lautsprecher, der lächelt. Ohne Cloud, ohne Konto, ohne Abo. Lieder und Geschichten liegen auf einer SD-Karte in der Box, und du spielst sie im eigenen WLAN über den Browser auf.
 
+**Oder Radio:** Auf der Webseite kannst du einer Figur auch einen von sieben Radiosendern geben: egoFM, Antenne Bayern, Rock Antenne, Bayern 2, Bayern 3, hr3 oder Deutschlandfunk. Er läuft live über dein WLAN, solange die Figur auf dem Stern steht. Bleibt sie dort stehen, läuft er, bis der Akku leer ist. Nachrichten und Werbung kann die Box nicht herausfiltern. Die Senderliste änderst du in [`startunes/radio.h`](startunes/radio.h).
+
 ![Die Webseite der Box mit Testdaten](docs/img/web-page-de.png)
 
 *Die Webseite läuft auf der Box selbst, hier mit Testdaten. Lieder und ganze Ordner ziehst du einfach hinein. Eine neu gebaute Box startet auf Englisch, in den Einstellungen („Settings“) stellst du Webseite und Display auf Deutsch um.*
@@ -20,7 +22,7 @@ Das ist ein **Bastelprojekt und kein geprüftes Spielzeug**. Nachbau und Nutzung
 - **Nie USB am Display-Board anschließen, solange die Akkuseite Strom liefert.**
 - Lass die fertige Box von einer fachkundigen Person prüfen, bevor ein Kind sie benutzt.
 
-Noch nicht getestet: gedrucktes Akkufach, Sturz, vollständiges Laden, Laufzeit, stundenlanger Schlaf, Stromverbrauch im Schlaf und Lautstärke. Das Aufwachen aus kurzem Schlaf durch Figur, Taste und Antippen ist getestet.
+Noch nicht getestet: Radio über Stunden oder bei schwachem WLAN, gedrucktes Akkufach, Sturz, vollständiges Laden, Laufzeit, stundenlanger Schlaf, Stromverbrauch im Schlaf und Lautstärke. Das Aufwachen aus kurzem Schlaf durch Figur, Taste und Antippen ist getestet.
 
 ## Nachbauen
 

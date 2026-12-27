@@ -13,6 +13,7 @@ It began as a weekend idea, a cheap ESP32 display board and a drawer full of par
 ## What it does
 
 - **Figures start folders.** Each NFC sticker plays one folder, track by track. The same figure continues where it paused.
+- **Or a radio station.** Pick one of seven German stations on the web page for a figure. It plays live over Wi-Fi for as long as the figure is on the star.
 - **Two buttons.** Short press: quieter or louder. Long press: previous or next track.
 - **Web page at `http://startunes.local`.** Drag in MP3s or whole folders, assign them to a figure, set the volume, install updates. The page and the display speak English or German; you choose the language in the settings.
 - **Dark by default.** The display turns off after one minute. Only a tap on it turns it on again, for one more minute.
@@ -36,7 +37,7 @@ This is a **hobby prototype, not a certified toy**. Nobody has tested it against
 - Have someone qualified check the finished box before a child uses it.
 
 **Tested so far:** NFC, playback, buttons, Wi-Fi upload and updates, running from a cell, starting to charge, and waking from short sleep by figure, button and tap.
-**Not tested yet:** the printed battery bay with its cover, a drop, a complete charge, running time, sleeping for hours, power use during sleep, and loudness.
+**Not tested yet:** radio for hours or on weak Wi-Fi, the printed battery bay with its cover, a drop, a complete charge, running time, sleeping for hours, power use during sleep, and loudness.
 
 ## What is in here
 
@@ -96,6 +97,14 @@ Write the 8 digits from the setup screen into a file named `ota-password.txt`. G
 ### Settings
 
 They are in [`startunes/config.h`](startunes/config.h): volume limit, sound filter, times. For work on the table, create `startunes/config_local.h` with `#define TESTPHASE 1`. That disables sleep and **raises the volume limit**. It is only for use with the resistor in the speaker wire, and **never for a child's box**.
+
+### Radio stations
+
+The list is in [`startunes/radio.h`](startunes/radio.h). A station needs an MP3 stream of up to 128 kbit/s at an address that starts with `http://`. Stations can change their addresses at any time.
+
+- Radio needs your Wi-Fi and connects to the station's server. Songs from the SD card play without internet.
+- Radio has no time limit yet. If the figure stays on the star, it plays until the battery is empty.
+- The box cannot filter what a station broadcasts, such as news or ads.
 
 ## Wiring
 

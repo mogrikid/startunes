@@ -19,6 +19,7 @@
 #include <LovyanGFX.hpp>
 #include "config.h"
 #include "ausgabe.h"
+#include "radio.h"
 #include "page.h"
 #include "icon.h"
 
@@ -54,11 +55,16 @@ SemaphoreHandle_t audioLock;
 struct Lock { Lock() { xSemaphoreTakeRecursive(audioLock, portMAX_DELAY); } ~Lock() { xSemaphoreGiveRecursive(audioLock); } };
 Ausgabe *out;
 AudioGeneratorMP3 *mp3 = nullptr;
-AudioFileSourceSD *src = nullptr;
+AudioFileSource *src = nullptr;
 std::vector<String> tracks;
 String curFolder, curChip;
 int curTrack = 0;
 volatile bool playing = false, paused = false, audioChanged = false;
+volatile int radio = -1;                               // laufender Sender, -1 = Lieder von SD
+volatile uint32_t radioGen = 0;                        // aendert sich bei jedem Start und Stopp
+volatile RadioState radioState = R_CONNECT;
+volatile uint32_t radioBytes = 0, radioConnects = 0, radioLowHeap = 0;   // zum Messen
+volatile uint32_t radioDrops = 0;                      // wie oft der Vorrat leer war
 
 bool isMp3(const String &n) { String l = n; l.toLowerCase(); return l.endsWith(".mp3") && !n.startsWith("."); }
 
@@ -114,7 +120,7 @@ bool openTrack(int i) {
   return true;
 }
 
-void stopPlayback() { Lock l; closeTrack(); playing = paused = false; curChip = ""; curFolder = ""; tracks.clear(); audioChanged = true; }
+void stopPlayback() { Lock l; closeTrack(); if (radio >= 0) { radio = -1; radioGen++; ring.release(); } playing = paused = false; curChip = ""; curFolder = ""; tracks.clear(); audioChanged = true; }
 
 bool startFolder(const String &folder, const String &chip) {
   Lock l;
@@ -125,6 +131,77 @@ bool startFolder(const String &folder, const String &chip) {
   for (size_t i = 0; i < tracks.size(); i++) if (openTrack(i)) return true;
   stopPlayback();
   return false;
+}
+
+void setRadioState(RadioState s) { if (radioState != s) { radioState = s; audioChanged = true; } }
+
+// Holt den Sender in den Vorrat. Eigener Task, damit Tasten, Chip und Webseite nie auf das Internet warten.
+void radioTask(void *) {
+  static uint8_t buf[1024];
+  for (;;) {
+    uint32_t gen; int st;
+    { Lock l; gen = radioGen; st = radio; }
+    if (st < 0) { vTaskDelay(50); continue; }
+    uint32_t start = millis();
+    auto alive = [&] { return radioGen == gen; };
+    bool save = true;                                  // WLAN spart nur Strom, solange der Vorrat reicht
+    auto saving = [&](bool on) { if (on != save && !uploading) { save = on; WiFi.setSleep(on); } };
+    while (alive()) {
+      if (WiFi.status() != WL_CONNECTED) { if (millis() - start > 10000) setRadioState(R_NOWIFI); vTaskDelay(200); continue; }
+      WiFiClient client; HTTPClient http;
+      http.useHTTP10(true); http.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS);
+      http.setConnectTimeout(5000); http.setTimeout(5000);
+      int code = http.begin(client, STATIONS[st].url) ? http.GET() : 0;
+      if (code == HTTP_CODE_OK) {
+        radioConnects++;
+        uint32_t last = millis();
+        while (alive() && millis() - last < 8000) {
+          size_t room, size; { Lock l; room = alive() ? ring.room() : 0; size = ring.size; }
+          if (alive()) saving(room < size / 2 && (save || room < sizeof buf));   // erst wieder sparen, wenn er voll ist
+          if (room < sizeof buf) { last = millis(); vTaskDelay(20); continue; }
+          int n = client.available() ? client.read(buf, sizeof buf) : 0;
+          if (ESP.getFreeHeap() < radioLowHeap) radioLowHeap = ESP.getFreeHeap();
+          if (n > 0) { last = millis(); radioBytes += n; Lock l; if (alive()) ring.put(buf, n); }
+          else if (!client.connected()) break;
+          else vTaskDelay(10);
+        }
+        start = millis();
+      }
+      http.end();
+      if (!alive()) break;
+      Serial.printf("radio: %s code=%d\n", STATIONS[st].id, code);
+      if (code != HTTP_CODE_OK) { bool empty; { Lock l; empty = ring.fill < 4096; } if (empty) setRadioState(R_FAIL); }
+      for (int i = 0; i < 20 && alive(); i++) vTaskDelay(100);
+    }
+    saving(true);
+  }
+}
+
+bool startRadio(int st, const String &chip) {
+  static bool task = false;
+  Lock l;
+  stopPlayback();
+  if (!ring.alloc()) return false;
+  if (!task) task = xTaskCreatePinnedToCore(radioTask, "radio", 6144, nullptr, 2, nullptr, 0) == pdPASS;
+  if (!task) { ring.release(); return false; }
+  curFolder = STATIONS[st].name; curChip = chip; curTrack = 0;
+  radioBytes = radioConnects = radioDrops = 0; radioLowHeap = ESP.getFreeHeap();
+  radioState = R_CONNECT; radio = st; radioGen++; playing = true; paused = false; audioChanged = true;
+  return true;
+}
+
+void radioLoop() {                                     // im Audio-Task, mit audioLock
+  const size_t LOW_FILL = 4096;                        // darunter bekaeme der MP3-Teil halbe Stuecke
+  if (radioState != R_PLAY) {
+    if (ring.fill < ring.size * 3 / 4) return;         // erst etwa 1,5 s sammeln
+    setRadioState(R_PLAY);
+  }
+  if (ring.fill < LOW_FILL) { radioDrops++; setRadioState(R_CONNECT); return; }
+  if (!mp3) {
+    src = new RadioSource(); mp3 = new AudioGeneratorMP3();
+    if (!mp3->begin(src, out)) { stopPlayback(); errorText = tr("Zu wenig Speicher, bitte neu starten", "Not enough memory, please restart"); return; }
+  }
+  if (!mp3->loop()) closeTrack();
 }
 
 void skipTrack(int dir) {                              // im Kreis, wie beim Original
@@ -139,7 +216,8 @@ void audioTask(void *) {
   for (;;) {
     {
       Lock l;
-      if (playing && !paused && mp3 && !mp3->loop()) {
+      if (radio >= 0) radioLoop();
+      else if (playing && !paused && mp3 && !mp3->loop()) {
         int next = curTrack + 1;
         while (next < (int)tracks.size() && !openTrack(next)) next++;
         if (next >= (int)tracks.size()) stopPlayback();
@@ -170,11 +248,17 @@ void chipPlaced(const String &uid) {
   String f = folderFor(uid);
   if (!f.length()) { errorText = tr("Neuer Chip: auf startunes.local zuordnen", "New chip: assign it on startunes.local"); return; }
   if (uid == curChip && playing) { paused = false; return; }
+  if (f.startsWith(RADIO_PREFIX)) {
+    int st = stationFor(f);
+    if (st < 0) errorText = tr("Sender gibt es nicht mehr", "Station no longer available");
+    else if (!startRadio(st, uid)) errorText = tr("Zu wenig Speicher, bitte neu starten", "Not enough memory, please restart");
+    return;
+  }
   if (!sdOk) { errorText = tr("SD-Karte fehlt", "SD card missing"); return; }
   if (!startFolder(f, uid)) errorText = String(tr("Kann nicht abspielen: ", "Cannot play: ")) + f;
 }
 
-void chipRemoved() { chipNow = ""; paused = true; activity(); }
+void chipRemoved() { chipNow = ""; if (radio >= 0) stopPlayback(); else paused = true; activity(); }
 
 void nfcInit() {
   nfcOk = nfc.begin(); redraw = true;
@@ -291,7 +375,10 @@ void draw() {
     lcd.drawString(tr("2. Heim-WLAN auf der Seite", "2. Choose your home Wi-Fi"), 10, 148); lcd.drawString(tr("   auswaehlen und speichern", "   on the page and save"), 10, 170);
   } else {
     String title = tr("Chip auflegen", "Put a chip on top"), sub;
-    { Lock l; if (playing) { title = curFolder; sub = String(paused ? "Pause  " : "") + String(curTrack + 1) + "/" + String(tracks.size()) + "  " + tracks[curTrack]; } }
+    { Lock l; if (radio >= 0) {
+      title = curFolder;
+      sub = radioState == R_PLAY ? "Radio" : radioState == R_NOWIFI ? tr("Kein WLAN", "No Wi-Fi") : radioState == R_FAIL ? tr("Sender nicht erreichbar", "Station not reachable") : tr("Verbinde ...", "Connecting ...");
+    } else if (playing) { title = curFolder; sub = String(paused ? "Pause  " : "") + String(curTrack + 1) + "/" + String(tracks.size()) + "  " + tracks[curTrack]; } }
     lcd.setTextColor(TFT_WHITE); lcd.setFont(&fonts::FreeSansBold18pt7b); textFit(title, 10, 60, 300);
     lcd.setFont(&fonts::FreeSans9pt7b); lcd.setTextColor(TFT_LIGHTGREY); textFit(sub, 10, 110, 300);
     lcd.drawString(tr("Lautstaerke", "Volume"), 10, 150);
@@ -349,7 +436,10 @@ void apiStatus() {
   d["version"] = FW_VERSION; d["lang"] = english ? "en" : "de";
   d["volume"] = volume; d["volumeMax"] = VOL_STEPS; d["heap"] = ESP.getFreeHeap();
   d["gaps"] = out->gaps; d["lowMs"] = out->lowMs; d["filter"] = out->filterCycles; d["rssi"] = WiFi.RSSI(); d["screen"] = screenOn; d["taps"] = taps; d["up"] = millis() / 1000;
-  { Lock l; d["playing"] = playing; d["paused"] = paused; d["folder"] = curFolder; if (playing) d["track"] = tracks[curTrack]; }
+  { Lock l; d["playing"] = playing; d["paused"] = paused; d["folder"] = curFolder; 
+    if (radio >= 0) { const char *n[] = {"connect", "play", "nowifi", "fail"}; d["radio"] = n[radioState]; d["buffer"] = ring.fill * 100 / ring.size; }
+    else if (playing) d["track"] = tracks[curTrack]; }
+  d["drops"] = radioDrops; d["radioBytes"] = radioBytes; d["radioConnects"] = radioConnects; d["radioLowHeap"] = radioLowHeap; d["maxBlock"] = ESP.getMaxAllocHeap();
   sendJson(d);
 }
 
@@ -360,6 +450,8 @@ void apiLibrary() {
     JsonObject o = a.add<JsonObject>(); o["name"] = f; JsonArray t = o["tracks"].to<JsonArray>();
     for (auto &n : listDir("/audio/" + f, false)) t.add(n);
   }
+  JsonArray r = d["radio"].to<JsonArray>();
+  for (auto &s : STATIONS) { JsonObject o = r.add<JsonObject>(); o["id"] = s.id; o["name"] = s.name; }
   JsonObject c = d["chips"].to<JsonObject>();
   for (nvs_iterator_t it = nvs_entry_find("nvs", "chips", NVS_TYPE_STR); it; it = nvs_entry_next(it)) {
     nvs_entry_info_t i; nvs_entry_info(it, &i); c[String(i.key)] = chips.getString(i.key);
@@ -394,7 +486,8 @@ void apiAssign() {
   for (char c : uid) if (!isxdigit(c)) hex = false;
   if (!hex) return reply(400, tr("Ungültiger Chip", "Invalid chip"));
   if (!f.length()) { chips.remove(uid.c_str()); if (curChip == uid) stopPlayback(); return reply(200, "ok"); }
-  if (!validName(f) || !folderExists(f)) return reply(404, tr("Ordner nicht gefunden", "Folder not found"));
+  if (f.startsWith(RADIO_PREFIX)) { if (stationFor(f) < 0) return reply(404, tr("Sender nicht gefunden", "Station not found")); }
+  else if (!validName(f) || !folderExists(f)) return reply(404, tr("Ordner nicht gefunden", "Folder not found"));
   if (!chips.putString(uid.c_str(), f)) return reply(500, tr("Speichern fehlgeschlagen", "Saving failed"));
   if (curChip == uid) stopPlayback();
   errorText = ""; redraw = true;
@@ -407,7 +500,7 @@ void apiDelete() {
   String f = web.arg("folder"), n = web.arg("track");
   if (!validName(f) || (n.length() && !validName(n))) return reply(400, tr("Ungültiger Name", "Invalid name"));
   String dir = "/audio/" + f;
-  if (curFolder == f) stopPlayback();
+  if (radio < 0 && curFolder == f) stopPlayback();
   if (n.length()) return SD.remove(dir + "/" + n) ? reply(200, "ok") : reply(500, tr("Löschen fehlgeschlagen", "Deleting failed"));
   File d = SD.open(dir);
   if (!d) return reply(404, tr("Ordner nicht gefunden", "Folder not found"));
@@ -512,11 +605,23 @@ void apiWifi() {
   reply(200, "ok"); delay(1000); ESP.restart();
 }
 
+#if TESTPHASE
+void apiTestChip() {                                   // Testhilfe: Chip vortaeuschen, leer = abnehmen
+  if (!guard()) return;
+  String u = web.arg("uid");
+  if (u.length()) { simulated = true; chipPlaced(u); } else { chipRemoved(); simulated = false; }
+  reply(200, "ok");
+}
+#endif
+
 void setupWeb() {
   const char *h[] = {"X-StarTunes", "X-Pass"}; web.collectHeaders(h, 2);
   web.on("/", HTTP_GET, [] { lastActive = millis(); web.send_P(200, "text/html; charset=utf-8", portal ? PAGE_WIFI : PAGE_MAIN); });
   for (const char *p : {"/favicon.png", "/favicon.ico"}) web.on(p, HTTP_GET, [] { web.sendHeader("Cache-Control", "max-age=604800"); web.send_P(200, "image/png", (PGM_P)ICON_PNG, sizeof ICON_PNG); });
   web.on("/api/status", HTTP_GET, apiStatus);
+#if TESTPHASE
+  web.on("/api/testchip", HTTP_POST, apiTestChip);
+#endif
   web.on("/api/library", HTTP_GET, apiLibrary);
   web.on("/api/assign", HTTP_POST, apiAssign);
   web.on("/api/volume", HTTP_POST, apiVolume);
@@ -533,6 +638,7 @@ void setupWeb() {
 // ===================== Schlaf =====================
 void goToSleep(int testCycles = 0) {                   // testCycles: nur fuer die Testhilfe
   Serial.println("sleep"); Serial.flush();
+  if (radio >= 0) stopPlayback();
   web.stop(); MDNS.end(); mdnsOn = false;
   WiFi.disconnect(true); WiFi.mode(WIFI_OFF);
   ledcWrite(0, 0); delay(10); ledcDetachPin(PIN_BL); pinMode(PIN_BL, OUTPUT); digitalWrite(PIN_BL, LOW); lcd.sleep();
@@ -615,7 +721,7 @@ void loop() {
   if (!sdOk && now - sdTry > 5000) { sdTry = now; SD.end(); if ((sdOk = SD.begin(PIN_SD_CS, SPI, 20000000))) redraw = true; }
   if (volDirty && now - volChanged > 3000) { settings.putUChar("vol", volume); volDirty = false; }
   if (audioChanged) { audioChanged = false; redraw = true; }
-  if (playing && !paused) lastActive = now;
+  if (playing && !paused && (radio < 0 || radioState == R_PLAY)) lastActive = now;   // ohne Empfang darf die Box einschlafen
   if (screenOn && !portal && now - lastVisible > DISPLAY_OFF_MS) { screenOn = false; ledcWrite(0, 0); }
   if (redraw && screenOn) draw();
   if (!TESTPHASE && !portal && !uploading && now - lastActive > SLEEP_MS) goToSleep();
