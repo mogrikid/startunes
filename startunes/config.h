@@ -30,6 +30,11 @@
 #define MAX_GAIN    0.25f       // Kinderbox: Startwert, mit Messung festlegen (Ziel hoechstens 75 dB(A) in 25 cm)
 #endif
 
+// ---- Sprache beim ersten Start, danach gilt die Einstellung auf der Webseite ----
+#ifndef LANG_ENGLISH
+#define LANG_ENGLISH 1          // 0 = Deutsch
+#endif
+
 // ---- Klang: nur Absenkungen, nach Gehoer im geschlossenen Gehaeuse abstimmen ----
 #define EQ_BASS_HZ  150.0       // darunter schafft der kleine Lautsprecher nichts, es verzerrt nur
 #define EQ_MID_HZ   3000.0      // blecherner Bereich

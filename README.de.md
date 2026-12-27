@@ -8,7 +8,7 @@ StarTunes ist eine selbst gebaute Musikbox für kleine Ohren: ein freundlicher W
 
 ![Die Webseite der Box mit Testdaten](docs/img/web-page-de.png)
 
-*Die Webseite läuft auf der Box selbst, hier mit Testdaten. Lieder und ganze Ordner ziehst du einfach hinein.*
+*Die Webseite läuft auf der Box selbst, hier mit Testdaten. Lieder und ganze Ordner ziehst du einfach hinein. Eine neu gebaute Box startet auf Englisch, in den Einstellungen („Settings“) stellst du Webseite und Display auf Deutsch um.*
 
 ## ⚠️ Bitte zuerst lesen
 

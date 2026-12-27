@@ -38,6 +38,8 @@ uint32_t chipLastMs = 0, lastActive = 0, lastVisible = 0, volChanged = 0;
 int volume = VOL_DEFAULT;
 bool volDirty = false, screenOn = true, redraw = true;
 String errorText, apName, apPass;
+bool english = LANG_ENGLISH;                           // Sprache von Display, Webseite und Meldungen
+const char *tr(const char *de, const char *en) { return english ? en : de; }
 
 // Chips, Tasten und Uploads halten die Box wach, das Display geht nur beim Einschalten und durch Antippen an
 void activity() { lastActive = millis(); redraw = true; }
@@ -166,10 +168,10 @@ void chipPlaced(const String &uid) {
   activity(); errorText = "";
   if (uploading) return;
   String f = folderFor(uid);
-  if (!f.length()) { errorText = "Neuer Chip: auf startunes.local zuordnen"; return; }
+  if (!f.length()) { errorText = tr("Neuer Chip: auf startunes.local zuordnen", "New chip: assign it on startunes.local"); return; }
   if (uid == curChip && playing) { paused = false; return; }
-  if (!sdOk) { errorText = "SD-Karte fehlt"; return; }
-  if (!startFolder(f, uid)) errorText = "Kann nicht abspielen: " + f;
+  if (!sdOk) { errorText = tr("SD-Karte fehlt", "SD card missing"); return; }
+  if (!startFolder(f, uid)) errorText = String(tr("Kann nicht abspielen: ", "Cannot play: ")) + f;
 }
 
 void chipRemoved() { chipNow = ""; paused = true; activity(); }
@@ -279,23 +281,23 @@ void draw() {
   lcd.startWrite();
   lcd.fillScreen(TFT_BLACK);
   lcd.setFont(&fonts::FreeSans9pt7b); lcd.setTextColor(TFT_LIGHTGREY);
-  lcd.drawString(portal ? "WLAN einrichten" : WiFi.status() == WL_CONNECTED ? "startunes.local" : "kein WLAN", 10, 8);
+  lcd.drawString(portal ? tr("WLAN einrichten", "Set up Wi-Fi") : WiFi.status() == WL_CONNECTED ? "startunes.local" : tr("kein WLAN", "no Wi-Fi"), 10, 8);
   if (portal) {
     lcd.setTextColor(TFT_WHITE);
-    lcd.drawString("1. Mit diesem WLAN verbinden:", 10, 50);
+    lcd.drawString(tr("1. Mit diesem WLAN verbinden:", "1. Join this Wi-Fi:"), 10, 50);
     lcd.setFont(&fonts::FreeSansBold12pt7b);
-    lcd.drawString(apName, 10, 78); lcd.drawString("Passwort: " + apPass, 10, 108);
+    lcd.drawString(apName, 10, 78); lcd.drawString(String(tr("Passwort: ", "Password: ")) + apPass, 10, 108);
     lcd.setFont(&fonts::FreeSans9pt7b);
-    lcd.drawString("2. Heim-WLAN auf der Seite", 10, 148); lcd.drawString("   auswaehlen und speichern", 10, 170);
+    lcd.drawString(tr("2. Heim-WLAN auf der Seite", "2. Choose your home Wi-Fi"), 10, 148); lcd.drawString(tr("   auswaehlen und speichern", "   on the page and save"), 10, 170);
   } else {
-    String title = "Chip auflegen", sub;
+    String title = tr("Chip auflegen", "Put a chip on top"), sub;
     { Lock l; if (playing) { title = curFolder; sub = String(paused ? "Pause  " : "") + String(curTrack + 1) + "/" + String(tracks.size()) + "  " + tracks[curTrack]; } }
     lcd.setTextColor(TFT_WHITE); lcd.setFont(&fonts::FreeSansBold18pt7b); textFit(title, 10, 60, 300);
     lcd.setFont(&fonts::FreeSans9pt7b); lcd.setTextColor(TFT_LIGHTGREY); textFit(sub, 10, 110, 300);
-    lcd.drawString("Lautstaerke", 10, 150);
+    lcd.drawString(tr("Lautstaerke", "Volume"), 10, 150);
     for (int i = 0; i < VOL_STEPS; i++) lcd.fillRect(120 + i * 19, 148, 15, 18, i < volume ? TFT_GREEN : 0x3186);
   }
-  String e = !sdOk ? "SD-Karte fehlt" : errorText.length() ? errorText : !nfcOk && !portal ? "NFC-Leser nicht gefunden" : "";
+  String e = !sdOk ? tr("SD-Karte fehlt", "SD card missing") : errorText.length() ? errorText : !nfcOk && !portal ? tr("NFC-Leser nicht gefunden", "NFC reader not found") : "";
   lcd.setTextColor(TFT_ORANGE); textFit(e, 10, 210, 300);
   lcd.endWrite();
 }
@@ -337,14 +339,14 @@ bool validName(const String &n) {
 void reply(int code, const String &msg) { web.send(code, "text/plain; charset=utf-8", msg); }
 void sendJson(JsonDocument &d) { String s; serializeJson(d, s); web.send(200, "application/json", s); }
 // Eigener Header: fremde Webseiten koennen so keine Aktionen ausloesen
-bool guard() { if (web.header("X-StarTunes") == "1") { lastActive = millis(); return true; } reply(403, "Nicht erlaubt"); return false; }
+bool guard() { if (web.header("X-StarTunes") == "1") { lastActive = millis(); return true; } reply(403, tr("Nicht erlaubt", "Not allowed")); return false; }
 
 void apiStatus() {
   JsonDocument d;
   d["sd"] = sdOk; d["nfc"] = nfcOk; d["chip"] = chipNow; d["last"] = chipLast;
   d["lastAge"] = chipLast.length() ? (millis() - chipLastMs) / 1000 : 0;
   d["lastFolder"] = folderFor(chipLast);
-  d["version"] = FW_VERSION;
+  d["version"] = FW_VERSION; d["lang"] = english ? "en" : "de";
   d["volume"] = volume; d["volumeMax"] = VOL_STEPS; d["heap"] = ESP.getFreeHeap();
   d["gaps"] = out->gaps; d["lowMs"] = out->lowMs; d["filter"] = out->filterCycles; d["rssi"] = WiFi.RSSI(); d["screen"] = screenOn; d["taps"] = taps; d["up"] = millis() / 1000;
   { Lock l; d["playing"] = playing; d["paused"] = paused; d["folder"] = curFolder; if (playing) d["track"] = tracks[curTrack]; }
@@ -368,9 +370,21 @@ void apiLibrary() {
 void apiVolume() {                                     // Stufe 0..VOL_STEPS, die Obergrenze bleibt MAX_GAIN
   if (!guard()) return;
   String v = web.arg("v");
-  if (!v.length() || v.length() > 2 || !isDigit(v[0]) || !isDigit(v[v.length() - 1]) || v.toInt() > VOL_STEPS) return reply(400, "Ungültige Lautstärke");
+  if (!v.length() || v.length() > 2 || !isDigit(v[0]) || !isDigit(v[v.length() - 1]) || v.toInt() > VOL_STEPS) return reply(400, tr("Ungültige Lautstärke", "Invalid volume"));
   if (v.toInt() != volume) { setVolume(v.toInt()); redraw = true; }
   reply(200, "ok");
+}
+
+void setLanguage(const String &l) {
+  if (l != "de" && l != "en") return;
+  if (english != (l == "en")) { english = l == "en"; errorText = ""; redraw = true; }
+  if (settings.getString("lang", "") != l) settings.putString("lang", l);
+}
+void apiLang() {
+  if (!guard()) return;
+  String l = web.arg("l");
+  if (l != "de" && l != "en") return reply(400, tr("Unbekannte Sprache", "Unknown language"));
+  setLanguage(l); reply(200, "ok");
 }
 
 void apiAssign() {
@@ -378,10 +392,10 @@ void apiAssign() {
   String uid = web.arg("uid"), f = web.arg("folder");
   bool hex = uid.length() >= 8 && uid.length() <= 14;
   for (char c : uid) if (!isxdigit(c)) hex = false;
-  if (!hex) return reply(400, "Ungültiger Chip");
+  if (!hex) return reply(400, tr("Ungültiger Chip", "Invalid chip"));
   if (!f.length()) { chips.remove(uid.c_str()); if (curChip == uid) stopPlayback(); return reply(200, "ok"); }
-  if (!validName(f) || !folderExists(f)) return reply(404, "Ordner nicht gefunden");
-  if (!chips.putString(uid.c_str(), f)) return reply(500, "Speichern fehlgeschlagen");
+  if (!validName(f) || !folderExists(f)) return reply(404, tr("Ordner nicht gefunden", "Folder not found"));
+  if (!chips.putString(uid.c_str(), f)) return reply(500, tr("Speichern fehlgeschlagen", "Saving failed"));
   if (curChip == uid) stopPlayback();
   errorText = ""; redraw = true;
   if (chipNow == uid) chipPlaced(uid);
@@ -391,17 +405,17 @@ void apiAssign() {
 void apiDelete() {
   if (!guard()) return;
   String f = web.arg("folder"), n = web.arg("track");
-  if (!validName(f) || (n.length() && !validName(n))) return reply(400, "Ungültiger Name");
+  if (!validName(f) || (n.length() && !validName(n))) return reply(400, tr("Ungültiger Name", "Invalid name"));
   String dir = "/audio/" + f;
   if (curFolder == f) stopPlayback();
-  if (n.length()) return SD.remove(dir + "/" + n) ? reply(200, "ok") : reply(500, "Löschen fehlgeschlagen");
+  if (n.length()) return SD.remove(dir + "/" + n) ? reply(200, "ok") : reply(500, tr("Löschen fehlgeschlagen", "Deleting failed"));
   File d = SD.open(dir);
-  if (!d) return reply(404, "Ordner nicht gefunden");
+  if (!d) return reply(404, tr("Ordner nicht gefunden", "Folder not found"));
   std::vector<String> all;
   while (File e = d.openNextFile()) all.push_back(e.name());
   d.close();
   for (auto &e : all) SD.remove(dir + "/" + e);
-  if (!SD.rmdir(dir)) return reply(500, "Löschen fehlgeschlagen");
+  if (!SD.rmdir(dir)) return reply(500, tr("Löschen fehlgeschlagen", "Deleting failed"));
   std::vector<String> gone;
   for (nvs_iterator_t it = nvs_entry_find("nvs", "chips", NVS_TYPE_STR); it; it = nvs_entry_next(it)) {
     nvs_entry_info_t i; nvs_entry_info(it, &i); if (chips.getString(i.key) == f) gone.push_back(i.key);
@@ -417,28 +431,28 @@ void onUpload() {
   if (u.status == UPLOAD_FILE_START) {
     upErr = ""; upFinal = "";
     String f = web.arg("folder"), n = web.arg("name");
-    if (web.header("X-StarTunes") != "1") { upErr = "Nicht erlaubt"; return; }
-    if (!sdOk) { upErr = "SD-Karte fehlt"; return; }
-    if (!validName(f) || !validName(n) || !isMp3(n)) { upErr = "Ungültiger Name oder kein MP3"; return; }
+    if (web.header("X-StarTunes") != "1") { upErr = tr("Nicht erlaubt", "Not allowed"); return; }
+    if (!sdOk) { upErr = tr("SD-Karte fehlt", "SD card missing"); return; }
+    if (!validName(f) || !validName(n) || !isMp3(n)) { upErr = tr("Ungültiger Name oder kein MP3", "Invalid name or not an MP3"); return; }
     stopPlayback(); uploading = true; WiFi.setSleep(false);   // volles WLAN-Tempo
-    errorText = "Empfange " + n; activity(); draw();
+    errorText = String(tr("Empfange ", "Receiving ")) + n; activity(); draw();
     SD.mkdir("/audio"); SD.mkdir("/audio/" + f);
     SD.remove(UP_TMP);
     up = SD.open(UP_TMP, FILE_WRITE);
-    if (!up) { upErr = "SD-Karte nicht beschreibbar"; return; }
+    if (!up) { upErr = tr("SD-Karte nicht beschreibbar", "Cannot write to the SD card"); return; }
     upFinal = "/audio/" + f + "/" + n;
   } else if (u.status == UPLOAD_FILE_WRITE) {
     lastActive = millis();
-    if (up && !upErr.length() && up.write(u.buf, u.currentSize) != u.currentSize) upErr = "SD-Karte voll oder defekt";
+    if (up && !upErr.length() && up.write(u.buf, u.currentSize) != u.currentSize) upErr = tr("SD-Karte voll oder defekt", "SD card is full or damaged");
   } else if (u.status == UPLOAD_FILE_END) {
     if (up) up.close();
-    if (!upErr.length() && u.totalSize != (size_t)web.arg("size").toInt()) upErr = "Datei unvollständig";
-    if (!upErr.length()) { SD.remove(upFinal); if (!SD.rename(UP_TMP, upFinal)) upErr = "Umbenennen fehlgeschlagen"; }
+    if (!upErr.length() && u.totalSize != (size_t)web.arg("size").toInt()) upErr = tr("Datei unvollständig", "File is incomplete");
+    if (!upErr.length()) { SD.remove(upFinal); if (!SD.rename(UP_TMP, upFinal)) upErr = tr("Umbenennen fehlgeschlagen", "Renaming failed"); }
     if (upErr.length() && upFinal.length()) SD.remove(UP_TMP);
     uploading = false; WiFi.setSleep(true); errorText = ""; redraw = true;
   } else {
     if (up) up.close();
-    SD.remove(UP_TMP); uploading = false; WiFi.setSleep(true); errorText = "Upload abgebrochen"; redraw = true;
+    SD.remove(UP_TMP); uploading = false; WiFi.setSleep(true); errorText = tr("Upload abgebrochen", "Upload cancelled"); redraw = true;
   }
 }
 
@@ -449,25 +463,25 @@ void onFirmware() {
   HTTPUpload &u = web.upload();
   if (u.status == UPLOAD_FILE_START) {
     fwErr = ""; fwMark = 0;
-    if (web.header("X-StarTunes") != "1" || web.header("X-Pass") != apPass) { delay(1000); fwErr = "Passwort falsch"; return; }
+    if (web.header("X-StarTunes") != "1" || web.header("X-Pass") != apPass) { delay(1000); fwErr = tr("Passwort falsch", "Wrong password"); return; }
     stopPlayback(); uploading = true; WiFi.setSleep(false);
-    errorText = "Update laeuft, nicht ausschalten"; activity(); draw();
-    if (!Update.begin(web.arg("size").toInt() > 0 ? web.arg("size").toInt() : 1)) { fwErr = "Datei passt nicht in den Speicher"; }
+    errorText = tr("Update laeuft, nicht ausschalten", "Updating, do not switch off"); activity(); draw();
+    if (!Update.begin(web.arg("size").toInt() > 0 ? web.arg("size").toInt() : 1)) { fwErr = tr("Datei passt nicht in den Speicher", "File does not fit into memory"); }
   } else if (u.status == UPLOAD_FILE_WRITE) {
     if (fwErr.length()) return;
     lastActive = millis();
     for (size_t i = 0; i < u.currentSize && fwMark < sizeof(FW_MARK) - 1; i++) fwMark = u.buf[i] == FW_MARK[fwMark] ? fwMark + 1 : u.buf[i] == FW_MARK[0];
-    if (Update.write(u.buf, u.currentSize) != u.currentSize) fwErr = "Keine gültige Programmdatei";
+    if (Update.write(u.buf, u.currentSize) != u.currentSize) fwErr = tr("Keine gültige Programmdatei", "Not a valid firmware file");
   } else if (u.status == UPLOAD_FILE_END) {
     if (!uploading) return;
-    if (!fwErr.length() && fwMark < sizeof(FW_MARK) - 1) fwErr = "Das ist kein Programm für diese Box";
-    if (!fwErr.length() && (u.totalSize != (size_t)web.arg("size").toInt() || !Update.end())) fwErr = "Datei unvollständig oder beschädigt";
+    if (!fwErr.length() && fwMark < sizeof(FW_MARK) - 1) fwErr = tr("Das ist kein Programm für diese Box", "This firmware is not for this box");
+    if (!fwErr.length() && (u.totalSize != (size_t)web.arg("size").toInt() || !Update.end())) fwErr = tr("Datei unvollständig oder beschädigt", "File is incomplete or damaged");
     if (fwErr.length()) Update.abort();
-    errorText = fwErr.length() ? "Update abgelehnt" : ""; fwEnd();
-  } else { Update.abort(); fwErr = "Abgebrochen"; errorText = "Update abgebrochen"; fwEnd(); }
+    errorText = fwErr.length() ? tr("Update abgelehnt", "Update rejected") : ""; fwEnd();
+  } else { Update.abort(); fwErr = tr("Abgebrochen", "Cancelled"); errorText = tr("Update abgebrochen", "Update cancelled"); fwEnd(); }
 }
 void apiFirmware() {
-  String e = fwErr; fwErr = "Keine Datei";
+  String e = fwErr; fwErr = tr("Keine Datei", "No file");
   if (e.length()) return reply(400, e);
   if (volDirty) settings.putUChar("vol", volume);
   reply(200, "ok"); delay(1000); ESP.restart();
@@ -490,9 +504,10 @@ void apiNetworks() {
 }
 
 void apiWifi() {
-  if (!portal) return reply(403, "Nur im Einrichtungsmodus");
+  if (!portal) return reply(403, tr("Nur im Einrichtungsmodus", "Only in setup mode"));
   if (!guard()) return;
-  if (!web.arg("ssid").length()) return reply(400, "Kein WLAN gewählt");
+  if (!web.arg("ssid").length()) return reply(400, tr("Kein WLAN gewählt", "No Wi-Fi chosen"));
+  setLanguage(web.arg("lang"));
   wifiCfg.putString("ssid", web.arg("ssid")); wifiCfg.putString("pass", web.arg("pass"));
   reply(200, "ok"); delay(1000); ESP.restart();
 }
@@ -505,12 +520,13 @@ void setupWeb() {
   web.on("/api/library", HTTP_GET, apiLibrary);
   web.on("/api/assign", HTTP_POST, apiAssign);
   web.on("/api/volume", HTTP_POST, apiVolume);
+  web.on("/api/lang", HTTP_POST, apiLang);
   web.on("/api/delete", HTTP_POST, apiDelete);
   web.on("/api/upload", HTTP_POST, [] { upErr.length() ? reply(400, upErr) : reply(200, "ok"); }, onUpload);
   web.on("/api/firmware", HTTP_POST, apiFirmware, onFirmware);
   web.on("/api/networks", HTTP_GET, [] { portal ? apiNetworks() : reply(403, ""); });
   web.on("/api/wifi", HTTP_POST, apiWifi);
-  web.onNotFound([] { if (portal) { web.sendHeader("Location", "http://192.168.4.1/"); web.send(302); } else reply(404, "Nicht gefunden"); });
+  web.onNotFound([] { if (portal) { web.sendHeader("Location", "http://192.168.4.1/"); web.send(302); } else reply(404, tr("Nicht gefunden", "Not found")); });
   web.begin();
 }
 
@@ -572,6 +588,7 @@ void setup() {
   delay(500); abort();                                 // nur zum Testen des Rueckfalls
 #endif
   settings.begin("settings"); chips.begin("chips"); wifiCfg.begin("wifi");
+  english = settings.getString("lang", english ? "en" : "de") == "en";
   audioLock = xSemaphoreCreateRecursiveMutex();
   ledcSetup(0, 5000, 8); ledcAttachPin(PIN_BL, 0); ledcWrite(0, 0);
   touchInit(); lcd.init(); lcd.setRotation(1);
